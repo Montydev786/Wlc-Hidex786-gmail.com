@@ -1,1 +1,70 @@
+name: build
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
 
+      - name: Install mingw-w64 (64-bit + 32-bit)
+        run: sudo apt-get update && sudo apt-get install -y gcc-mingw-w64-x86-64 gcc-mingw-w64-i686 binutils-mingw-w64-x86-64 binutils-mingw-w64-i686 make
+
+      # Everything the compiler/linker prints is saved to build-log.txt (and still shown live in this step).
+      - name: Build (full log saved to build-log.txt)
+        id: build
+        shell: bash
+        run: |
+          set -o pipefail
+          make all 2>&1 | tee build-log.txt
+
+      # Runs even when the build failed: splits the log into error-log.txt / warning-log.txt,
+      # prints the errors, adds them to the run summary and creates one annotation per compiler error.
+      - name: Error log
+        if: always()
+        shell: bash
+        run: |
+          touch build-log.txt
+          grep -n -i -E "error|undefined reference|cannot find|fatal|\*\*\* \[" build-log.txt > error-log.txt || true
+          grep -n -i "warning" build-log.txt > warning-log.txt || true
+          {
+            echo "## Build result: ${{ steps.build.outcome }}"
+            echo
+            echo "### Errors ($(wc -l < error-log.txt))"
+            echo '```'
+            if [ -s error-log.txt ]; then head -n 200 error-log.txt; else echo "no errors"; fi
+            echo '```'
+            echo "### Warnings ($(wc -l < warning-log.txt))"
+            echo '```'
+            if [ -s warning-log.txt ]; then head -n 100 warning-log.txt; else echo "no warnings"; fi
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "================ ERROR LOG ================"
+          if [ -s error-log.txt ]; then cat error-log.txt; else echo "no errors"; fi
+          sed -nE 's/^([^:]+):([0-9]+):([0-9]+): (fatal )?error: (.*)$/::error file=\1,line=\2,col=\3::\5/p' build-log.txt | head -n 50
+
+      - name: Upload build + error logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: BuildLog
+          path: |
+            build-log.txt
+            error-log.txt
+            warning-log.txt
+          if-no-files-found: warn
+
+      - name: Upload programs
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: TaskbarDesktopByMonty
+          path: |
+            MontySetup64.exe
+            MontySetup32.exe
+            MontyShell64.exe
+            MontyShell32.exe
+            WindowLookChanger64.exe
+            WindowLookChanger32.exe
