@@ -1,14 +1,19 @@
 /* mtb2.h - taskbar window, hover preview, reveal bar, floating icon, full-screen logic, animation */
 static void StartToggle(void);
 static void StartHide(void);
-static void StartSearch(void);
 static void OpenSettings(void);
 static void ApplyAll(void);
 static void DesktopToggle(void);
 static void QuitShell(void);
-enum { MT_RUN = 11, MT_CLOCK, MT_LOGIC, MT_HIDEW, MT_ANIM, MT_PV, MT_PVREF };
+static void TvToggle(void);
+static void TgToggle(void);
+static void StartSearch(void);
+static void TbReflow(void);
+enum { MT_RUN = 11, MT_CLOCK, MT_LOGIC, MT_KBD, MT_HIDEW, MT_ANIM, MT_PV, MT_PVREF, MT_SYNC, MT_SCAN };
+static int AnimMs(int base) { return g.animOn ? base * 100 / g.animSpeed : 0; }      /* 0 = animations off */
+static HWND TbZ(void) { return g.tbZ == 0 ? HWND_TOPMOST : (g.tbZ == 1 ? HWND_NOTOPMOST : HWND_BOTTOM); }   /* taskbar layer */
 
-static int  g_tbShown = 1, g_tbAnimOn, g_tbAnimIn, g_revealed, g_wantHide;
+static int  g_tbShown = 1, g_tbAnimOn, g_tbAnimIn, g_revealed, g_fsActive, g_wantHide;
 static DWORD g_tbAnimT0, g_revUntil;
 static RECT g_wa0; static int g_waSaved, g_waKey = -1;
 static HWND g_deskList[64]; static int g_nDeskList, g_showingDesk;
@@ -35,7 +40,7 @@ static void ActivateRun(HWND h) {
 static void UpdateWorkArea(void) {
     RECT wa; int sw = GetSystemMetrics(SM_CXSCREEN), sh = GetSystemMetrics(SM_CYSCREEN), key, reserve;
     if (!g_waSaved) { SystemParametersInfoW(SPI_GETWORKAREA, 0, &g_wa0, 0); g_waSaved = 1; }
-    reserve = !g.rvAlways && g_tbShown;
+    reserve = !g.rvAlways && !(g_fsActive && g.fsMode >= 1) && g_tbShown;
     SetRect(&wa, 0, 0, sw, sh);
     if (reserve) {
         int t = g_tbThick + g.tbDetach;
@@ -46,38 +51,42 @@ static void UpdateWorkArea(void) {
     g_waKey = key; SystemParametersInfoW(SPI_SETWORKAREA, 0, &wa, SPIF_SENDCHANGE);
 }
 static void RestoreWorkArea(void) { if (g_waSaved) SystemParametersInfoW(SPI_SETWORKAREA, 0, &g_wa0, SPIF_SENDCHANGE); }
-static void WineHide(void) {
-    HWND w; if (!g.hideWine) return;
-    w = FindWindowW(L"Shell_TrayWnd", NULL); if (w) ShowWindow(w, SW_HIDE);
+static BOOL CALLBACK WineTbEnum(HWND h, LPARAM lp) {
+    wchar_t cls[64], t[64]; DWORD pid = 0; int hide = (int)lp; cls[0] = t[0] = 0;
+    GetWindowThreadProcessId(h, &pid); if (pid == GetCurrentProcessId()) return TRUE;
+    GetClassNameW(h, cls, 64); GetWindowTextW(h, t, 64);
+    if (!wcscmp(cls, L"Shell_TrayWnd") || !wcscmp(cls, L"Shell_SecondaryTrayWnd") || !wcscmp(cls, L"WineTaskbar") || !wcscmp(cls, L"ExplorerTray") ||
+        !_wcsicmp(t, L"Wine Taskbar") || !_wcsicmp(t, L"Taskbar")) {
+        if (hide) { if (IsWindowVisible(h)) ShowWindow(h, SW_HIDE); } else if (!IsWindowVisible(h)) ShowWindow(h, SW_SHOWNOACTIVATE);
+    }
+    return TRUE;
 }
+static void WineHide(void) { if (g.hideWine) EnumWindows(WineTbEnum, 1); }
+static void WineShow(void) { EnumWindows(WineTbEnum, 0); }
 
 /* ---- hover preview ---- */
 static HBITMAP g_pvBmp; static HWND g_pvTarget; static int g_pvItem = -1;
-static void PvCapture(HWND t) {
-    RECT r; int w, h, tw = g.pvW, th = g.pvH, fw, fh; HDC sdc, mdc, tdc; HBITMAP big, nb, ob1, ob2; BOOL ok = FALSE;
-    if (!GetWindowRect(t, &r)) return;
-    w = r.right - r.left; h = r.bottom - r.top; if (w < 1 || h < 1) return; if (w > 1920) w = 1920; if (h > 1080) h = 1080;
+static HBITMAP CapThumb(HWND t, int tw, int th) {
+    RECT r; int w, h, fw, fh; HDC sdc, mdc, tdc; HBITMAP big, nb, ob1, ob2, res = NULL; BOOL ok = FALSE;
+    if (!GetWindowRect(t, &r)) return NULL;
+    w = r.right - r.left; h = r.bottom - r.top; if (w < 1 || h < 1 || tw < 8 || th < 8) return NULL; if (w > 1920) w = 1920; if (h > 1080) h = 1080;
     sdc = GetDC(NULL); mdc = CreateCompatibleDC(sdc); tdc = CreateCompatibleDC(sdc);
     big = CreateCompatibleBitmap(sdc, w, h); nb = CreateCompatibleBitmap(sdc, tw, th);
     if (mdc && tdc && big && nb) {
         ob1 = (HBITMAP)SelectObject(mdc, big); ob2 = (HBITMAP)SelectObject(tdc, nb);
-        FillRectC(tdc, 0, 0, tw, th, Blend(P.panel, K_, 20));
-        FillRectC(mdc, 0, 0, w, h, K_);
+        FillRectC(tdc, 0, 0, tw, th, Blend(P.panel, K_, 20)); FillRectC(mdc, 0, 0, w, h, K_);
         ok = PrintWindow(t, mdc, 0);
         if (ok) {
             fw = tw; fh = fw * h / w; if (fh > th) { fh = th; fw = fh * w / h; }
             SetStretchBltMode(tdc, HALFTONE); SetBrushOrgEx(tdc, 0, 0, NULL);
             StretchBlt(tdc, (tw - fw) / 2, (th - fh) / 2, fw, fh, mdc, 0, 0, w, h, SRCCOPY);
-        } else { HICON ic = MWinIcon(t); DrawIconEx(tdc, tw / 2 - 16, th / 2 - 16, ic, 32, 32, 0, NULL, DI_NORMAL); }
-        SelectObject(mdc, ob1); SelectObject(tdc, ob2);
-        if (g_pvBmp) DeleteObject(g_pvBmp); g_pvBmp = nb; nb = NULL;
+        } else DrawIconEx(tdc, tw / 2 - 16, th / 2 - 16, MWinIcon(t), 32, 32, 0, NULL, DI_NORMAL);
+        SelectObject(mdc, ob1); SelectObject(tdc, ob2); res = nb; nb = NULL;
     }
-    if (nb) DeleteObject(nb);
-    if (big) DeleteObject(big);
-    if (mdc) DeleteDC(mdc);
-    if (tdc) DeleteDC(tdc);
-    ReleaseDC(NULL, sdc);
+    if (nb) DeleteObject(nb); if (big) DeleteObject(big); if (mdc) DeleteDC(mdc); if (tdc) DeleteDC(tdc); ReleaseDC(NULL, sdc);
+    return res;
 }
+static void PvCapture(HWND t) { HBITMAP b = CapThumb(t, g.pvW, g.pvH); if (b) { if (g_pvBmp) DeleteObject(g_pvBmp); g_pvBmp = b; } }
 static void PvHide(void) { if (g_pv) ShowWindow(g_pv, SW_HIDE); g_pvItem = -1; g_pvTarget = NULL; }
 static void PvShow(int item) {
     RECT ir, sr; int W = g.pvW + 12, H = g.pvH + 34, x, y, sw = GetSystemMetrics(SM_CXSCREEN), sh = GetSystemMetrics(SM_CYSCREEN);
@@ -115,41 +124,19 @@ static LRESULT CALLBACK PvProc(HWND h, UINT m, WPARAM w, LPARAM l) {
     return DefWindowProcW(h, m, w, l);
 }
 
-/* ---- reveal bar: thin strip on any screen edge (bottom / top / left / right), optional L-shaped legs ---- */
+/* ---- reveal bar + floating icon ---- */
 static RECT g_rvRect;
 static void RvPlace(void) {
-    int sw = GetSystemMetrics(SM_CXSCREEN), sh = GetSystemMetrics(SM_CYSCREEN), vert = g.rvPos >= 2, edge = vert ? sh : sw;
-    int len = g.rvW > edge ? edge : g.rvW, th = g.rvH + (g.rvL ? 14 : 0), ww, hh, x, y, al = g.rvAlign;
-    HRGN rg, a, b;
+    int sw = GetSystemMetrics(SM_CXSCREEN), sh = GetSystemMetrics(SM_CYSCREEN), horiz = g.rvPos < 2, th = g.rvH, len = g.rvW, W, H, x, y, a;
     if (!g_rv) return;
-    if (!vert) { ww = len; hh = th; x = al == 0 ? 0 : (al == 1 ? (sw - ww) / 2 : sw - ww); y = g.rvPos == 0 ? sh - hh : 0; }
-    else { ww = th; hh = len; y = al == 0 ? 0 : (al == 1 ? (sh - hh) / 2 : sh - hh); x = g.rvPos == 2 ? 0 : sw - ww; }
-    SetRect(&g_rvRect, x, y, x + ww, y + hh);
-    SetWindowPos(g_rv, HWND_TOPMOST, x, y, ww, hh, SWP_NOACTIVATE);
-    if (g.rvL) {
-        if (!vert) {
-            int by = g.rvPos == 0 ? hh - g.rvH : 0;
-            rg = CreateRectRgn(0, by, ww, by + g.rvH); a = CreateRectRgn(0, 0, g.rvH, hh); b = CreateRectRgn(ww - g.rvH, 0, ww, hh);
-        } else {
-            int bx = g.rvPos == 3 ? ww - g.rvH : 0;
-            rg = CreateRectRgn(bx, 0, bx + g.rvH, hh); a = CreateRectRgn(0, 0, ww, g.rvH); b = CreateRectRgn(0, hh - g.rvH, ww, hh);
-        }
-        if (rg && a && b) { CombineRgn(rg, rg, a, RGN_OR); CombineRgn(rg, rg, b, RGN_OR); if (!SetWindowRgn(g_rv, rg, TRUE)) DeleteObject(rg); }
-        else if (rg) DeleteObject(rg);
-        if (a) DeleteObject(a); if (b) DeleteObject(b);
-    } else SetWindowRgn(g_rv, NULL, TRUE);
-    SetLayeredWindowAttributes(g_rv, 0, (BYTE)(g.rvOpacity * 255 / 100), LWA_ALPHA);
+    if (horiz) { W = len > sw ? sw : len; H = th; x = g.rvAlign == 0 ? 0 : (g.rvAlign == 1 ? (sw - W) / 2 : sw - W); y = (g.rvPos == 0) ? sh - H : 0; }
+    else { W = th; H = len > sh ? sh : len; x = (g.rvPos == 3) ? sw - W : 0; y = g.rvAlign == 0 ? 0 : (g.rvAlign == 1 ? (sh - H) / 2 : sh - H); }
+    SetRect(&g_rvRect, x, y, x + W, y + H);
+    SetWindowPos(g_rv, HWND_TOPMOST, x, y, W, H, SWP_NOACTIVATE);
+    SetWindowRgn(g_rv, NULL, TRUE);
+    a = g.rvOpacity * 255 / 100; if (a < 1) a = 1;                  /* 0 % = practically invisible but still reacts to the pointer */
+    SetLayeredWindowAttributes(g_rv, 0, (BYTE)a, LWA_ALPHA);
     InvalidateRect(g_rv, NULL, FALSE);
-}
-/* screen area that reveals the taskbar: the bar itself, or a thin edge strip when the bar is switched off */
-static void RvHot(RECT *q) {
-    int sw = GetSystemMetrics(SM_CXSCREEN), sh = GetSystemMetrics(SM_CYSCREEN);
-    if (g.rvOn) *q = g_rvRect;
-    else if (g.rvPos == 0) SetRect(q, 0, sh - 2, sw, sh);
-    else if (g.rvPos == 1) SetRect(q, 0, 0, sw, 2);
-    else if (g.rvPos == 2) SetRect(q, 0, 0, 2, sh);
-    else SetRect(q, sw - 2, 0, sw, sh);
-    InflateRect(q, 2, 2);
 }
 static LRESULT CALLBACK RvProc(HWND h, UINT m, WPARAM w, LPARAM l) {
     if (m == WM_PAINT) { PAINTSTRUCT ps; RECT rc; HDC dc = BeginPaint(h, &ps); GetClientRect(h, &rc); FillRectC(dc, 0, 0, rc.right, rc.bottom, (COLORREF)g.rvCol); EndPaint(h, &ps); return 0; }
@@ -157,34 +144,64 @@ static LRESULT CALLBACK RvProc(HWND h, UINT m, WPARAM w, LPARAM l) {
     if (m == WM_MOUSEACTIVATE) return MA_NOACTIVATE;
     return DefWindowProcW(h, m, w, l);
 }
+static void Reveal(void);
+static LRESULT CALLBACK FlProc(HWND h, UINT m, WPARAM w, LPARAM l) {
+    if (m == WM_PAINT) {
+        PAINTSTRUCT ps; RECT rc; HDC dc = BeginPaint(h, &ps); GetClientRect(h, &rc);
+        FillRectC(dc, 0, 0, rc.right, rc.bottom, P.acc); DrawStartBtn(dc, &rc, P.accTxt, P.acc); EndPaint(h, &ps); return 0;
+    }
+    if (m == WM_LBUTTONUP) { Reveal(); return 0; }
+    if (m == WM_ERASEBKGND) return 1;
+    if (m == WM_MOUSEACTIVATE) return MA_NOACTIVATE;
+    return DefWindowProcW(h, m, w, l);
+}
+static void FlPlace(void) {
+    int s = ScaleI(44), sw = GetSystemMetrics(SM_CXSCREEN), sh = GetSystemMetrics(SM_CYSCREEN), x = 8, y = sh - s - 8; HRGN rg;
+    if (!g_fl) return;
+    if (g.tbPos == 1) y = 8; if (g.tbPos == 3) x = sw - s - 8;
+    if (g.tbAlign == 2 && g.tbPos < 2) x = sw - s - 8;
+    SetWindowPos(g_fl, HWND_TOPMOST, x, y, s, s, SWP_NOACTIVATE);
+    rg = CreateEllipticRgn(0, 0, s + 1, s + 1); if (rg && !SetWindowRgn(g_fl, rg, TRUE)) DeleteObject(rg);
+}
 static void RvShow(int on) {
     if (!g_rv) return;
     if (on) { if (!IsWindowVisible(g_rv)) { RvPlace(); ShowWindow(g_rv, SW_SHOWNOACTIVATE); } } else if (IsWindowVisible(g_rv)) ShowWindow(g_rv, SW_HIDE);
 }
+static void FlShow(int on) {
+    if (!g_fl) return;
+    if (on) { if (!IsWindowVisible(g_fl)) { FlPlace(); ShowWindow(g_fl, SW_SHOWNOACTIVATE); } } else if (IsWindowVisible(g_fl)) ShowWindow(g_fl, SW_HIDE);
+}
 
-/* ---- show / hide animation: 0 blink, 1 fade, 2 slide from edge, 3..6 slide from left/right/top/bottom, 7 none ---- */
-static void TbPutRect(const RECT *r) { SetWindowPos(g_tb, HWND_TOPMOST, r->left, r->top, r->right - r->left, r->bottom - r->top, SWP_NOACTIVATE); }
+/* ---- show / hide animation: 0 blink, 1 pop (fade), 2 slide from edge, 3 slide from left ---- */
+static void TbPutRect(const RECT *r) { SetWindowPos(g_tb, TbZ(), r->left, r->top, r->right - r->left, r->bottom - r->top, SWP_NOACTIVATE); }
 static void TbSetAlpha(int a) { SetLayeredWindowAttributes(g_tb, 0, (BYTE)a, LWA_ALPHA); }
 static void TbSetShown(int show) {
     if (!g_tb || show == g_tbShown) return;
-    g_tbShown = show; g_tbAnimIn = show; g_tbAnimOn = 1; g_tbAnimT0 = GetTickCount();
+    g_tbShown = show;
+    if (AnimMs(200) <= 0) {                                   /* animations off: switch instantly */
+        g_tbAnimOn = 0; KillTimer(g_msg, MT_ANIM); TbSetAlpha(g.tbOpacity * 255 / 100);
+        if (show) { TbPutRect(&g_tbRect); ShowWindow(g_tb, SW_SHOWNOACTIVATE); } else ShowWindow(g_tb, SW_HIDE);
+        UpdateWorkArea(); return;
+    }
+    g_tbAnimIn = show; g_tbAnimOn = 1; g_tbAnimT0 = GetTickCount();
     if (show) { TbPutRect(&g_tbRect); ShowWindow(g_tb, SW_SHOWNOACTIVATE); }
     SetTimer(g_msg, MT_ANIM, 16, NULL);
     UpdateWorkArea();
 }
 static void TbAnimStep(void) {
-    DWORD el = GetTickCount() - g_tbAnimT0; int base = g.tbOpacity * 255 / 100, sw = GetSystemMetrics(SM_CXSCREEN), sh = GetSystemMetrics(SM_CYSCREEN);
-    int mode = g.rvAnim, ms = (mode == 7 || g.rvMs < 1) ? 1 : g.rvMs;
-    int t = el >= (DWORD)ms ? 100 : (int)(el * 100 / ms), p = g_tbAnimIn ? t : 100 - t; RECT r = g_tbRect;
-    if (mode == 0) { int ph = (int)(el / 40) % 2; TbSetAlpha(g_tbAnimIn ? (ph ? base : base / 5) : (ph ? base / 5 : base)); if (t >= 100) TbSetAlpha(g_tbAnimIn ? base : 0); }
+    int dur = AnimMs(200), base = g.tbOpacity * 255 / 100, sw = GetSystemMetrics(SM_CXSCREEN), sh = GetSystemMetrics(SM_CYSCREEN), t, p, mode = g.rvAnim, off, th;
+    DWORD el = GetTickCount() - g_tbAnimT0; RECT r = g_tbRect;
+    if (dur < 1) dur = 1;
+    t = el >= (DWORD)dur ? 100 : (int)(el * 100 / dur); p = g_tbAnimIn ? t : 100 - t; off = 100 - p; th = g_tbThick;
+    if (mode == 0) { int ph = (int)(el / 45) % 2; TbSetAlpha(g_tbAnimIn ? (ph ? base : base / 5) : (ph ? base / 5 : base)); }
     else if (mode == 1) TbSetAlpha(base * p / 100);
-    else if (mode == 7) { /* no animation: only the final state below */ }
     else {
-        int off = (100 - p);
         if (mode == 3) OffsetRect(&r, -(r.right) * off / 100, 0);
         else if (mode == 4) OffsetRect(&r, (sw - r.left) * off / 100, 0);
-        else if (mode == 5) OffsetRect(&r, 0, -(r.bottom) * off / 100);
-        else if (mode == 6) OffsetRect(&r, 0, (sh - r.top) * off / 100);
+        else if (mode == 5) {                                  /* grow out of the screen edge */
+            int cur = th * p / 100; if (cur < 1) cur = 1;
+            if (g.tbPos == 0) r.top = r.bottom - cur; else if (g.tbPos == 1) r.bottom = r.top + cur; else if (g.tbPos == 2) r.right = r.left + cur; else r.left = r.right - cur;
+        }
         else if (g.tbPos == 0) OffsetRect(&r, 0, (sh - r.top) * off / 100);
         else if (g.tbPos == 1) OffsetRect(&r, 0, -(r.bottom) * off / 100);
         else if (g.tbPos == 2) OffsetRect(&r, -(r.right) * off / 100, 0);
@@ -197,27 +214,41 @@ static void TbAnimStep(void) {
     }
 }
 static void Reveal(void) {
-    g_revealed = 1; g_revUntil = GetTickCount() + g.rvSecs * 1000; RvShow(0); TbSetShown(1);
+    g_revealed = 1; g_revUntil = GetTickCount() + g.rvSecs * 1000; RvShow(0); FlShow(0); TbSetShown(1);
 }
 
-/* ---- auto-hide: the taskbar slides in only while the pointer is on the reveal bar (or its edge strip) ---- */
+/* ---- full-screen / maximized detection and reveal logic ---- */
+static BOOL FsDetect(void) {
+    HWND fg = GetForegroundWindow(); RECT r, wa; wchar_t cls[48], exe[40]; DWORD pid = 0; int sw = GetSystemMetrics(SM_CXSCREEN), sh = GetSystemMetrics(SM_CYSCREEN), full, maxed;
+    if (!fg || !IsWindowVisible(fg) || IsIconic(fg)) return FALSE;
+    GetWindowThreadProcessId(fg, &pid); if (pid == GetCurrentProcessId()) return FALSE;
+    cls[0] = 0; GetClassNameW(fg, cls, 48);
+    if (!wcscmp(cls, L"Progman") || !wcscmp(cls, L"WorkerW") || !wcscmp(cls, L"Shell_TrayWnd")) return FALSE;
+    MWinExe(fg, exe, 40); if (ListHasExe(L_RVX, exe)) return FALSE;
+    if (!GetWindowRect(fg, &r)) return FALSE;
+    full = r.left <= 0 && r.top <= 0 && r.right >= sw && r.bottom >= sh;
+    GetWork(&wa);
+    maxed = IsZoomed(fg) || (r.left <= wa.left + 2 && r.right >= wa.right - 2 && r.bottom >= wa.bottom - 2 && r.top <= wa.top + 60 && (r.right - r.left) > sw / 2);
+    return g.fsApplies == 0 ? full : (g.fsApplies == 1 ? maxed : (full || maxed));
+}
 static void TbLogic(void) {
-    POINT pt; RECT tr, hz; BOOL inRv, inTb; DWORD now = GetTickCount();
+    POINT pt; RECT tr; BOOL inRv = FALSE, inTb; DWORD now = GetTickCount();
+    g_fsActive = FALSE;
     g_wantHide = g.rvAlways;
     GetCursorPos(&pt);
     if (!g_wantHide) {
         if (!g_tbShown) { g_revealed = 0; TbSetShown(1); }
-        RvShow(0); g_revealed = 0; UpdateWorkArea(); return;
+        RvShow(0); FlShow(0); g_revealed = 0; UpdateWorkArea(); return;
     }
     if (!g_revealed) {
         if (g_tbShown && !g_tbAnimOn) TbSetShown(0);
-        RvShow(g.rvOn);
-        RvHot(&hz); inRv = PtInRect(&hz, pt);
+        RvShow(g.rvOn || g.rvAlways); FlShow(0);
+        if (g.rvOn || g.rvAlways) { RECT q = g_rvRect; InflateRect(&q, 2, 2); inRv = PtInRect(&q, pt); }
         if (inRv) Reveal();
     } else {
         tr = g_tbRect; InflateRect(&tr, 6, 6); inTb = PtInRect(&tr, pt);
         if (inTb || g_stOpen || g_pvItem >= 0) g_revUntil = now + g.rvSecs * 1000;
-        else if ((long)(now - g_revUntil) > 0) { g_revealed = 0; TbSetShown(0); RvShow(g.rvOn); }
+        else if ((long)(now - g_revUntil) > 0) { g_revealed = 0; TbSetShown(0); RvShow(g.rvOn || g.rvAlways); }
     }
     UpdateWorkArea();
 }
@@ -233,7 +264,7 @@ static void TbRelayout(void) {
         TbSetAlpha(g.tbOpacity * 255 / 100);
         InvalidateRect(g_tb, NULL, FALSE);
     }
-    RvPlace(); UpdateWorkArea();
+    RvPlace(); FlPlace(); UpdateWorkArea();
 }
 static void TbContext(int it, int sub) {
     HMENU mn = CreatePopupMenu(); POINT pt; int cmd; GetCursorPos(&pt);
@@ -273,10 +304,32 @@ static void TbClick(int it, int sub) {
     case IT_PIN: LaunchPath(g_L[L_TB][t->idx].p); break;
     case IT_RUN: PvHide(); ActivateRun(g_run[t->idx].h); break;
     case IT_DESK: ShowDesktopToggle(); break;
+    case IT_VIEW: TvToggle(); break;
     case IT_SEARCH: StartSearch(); break;
-    case IT_TRAY: if (sub >= 0 && sub < g_nL[L_TRAY]) LaunchPath(g_L[L_TRAY][sub].p); break;
+    case IT_TRAY: if (g.trayGrid) TgToggle(); else if (sub >= 0 && sub < g_nL[L_TRAY]) LaunchPath(g_L[L_TRAY][sub].p); break;
     }
     g_tbDown = -1;
+}
+static int g_tbDragItem = -1, g_tbDragX, g_tbDragY, g_tbDragMoved;
+static void MoveInList(LItem *a, int n, int from, int to) {
+    LItem t; int i; if (from < 0 || to < 0 || from >= n || to >= n || from == to) return;
+    t = a[from]; if (from < to) for (i = from; i < to; i++) a[i] = a[i + 1]; else for (i = from; i > to; i--) a[i] = a[i - 1]; a[to] = t;
+}
+/* drag & drop on the bar: "Edit layout" moves whole blocks, otherwise running buttons / pinned apps are re-ordered */
+static void TbDrop(int from, int to) {
+    if (from < 0 || to < 0 || from == to || from >= g_nit || to >= g_nit) return;
+    if (g.tbEdit) {
+        int *sq = &g.sq0, bf = g_it[from].blk, bt = g_it[to].blk, i, pf = -1, pt = -1; if (bf == bt) return;
+        for (i = 0; i < 8; i++) { if (sq[i] == bf) pf = i; if (sq[i] == bt) pt = i; }
+        if (pf < 0 || pt < 0) return;
+        for (i = pf; i < pt; i++) sq[i] = sq[i + 1]; for (i = pf; i > pt; i--) sq[i] = sq[i - 1]; sq[pt] = bf;
+        for (i = 0; i < 8; i++) { wchar_t k[8]; _snwprintf(k, 7, L"sq%d", i); k[7] = 0; MWr(L"cfg", k, sq[i]); }
+    } else if (g_it[from].type == IT_RUN && g_it[to].type == IT_RUN) {
+        RunItem t = g_run[g_it[from].idx]; int a = g_it[from].idx, b = g_it[to].idx, i;
+        if (a < b) for (i = a; i < b; i++) g_run[i] = g_run[i + 1]; else for (i = a; i > b; i--) g_run[i] = g_run[i - 1]; g_run[b] = t;
+    } else if (g_it[from].type == IT_PIN && g_it[to].type == IT_PIN) { MoveInList(g_L[L_TB], g_nL[L_TB], g_it[from].idx, g_it[to].idx); SaveList(L_TB); }
+    else return;
+    TbReflow();
 }
 static LRESULT CALLBACK TbProc(HWND h, UINT m, WPARAM w, LPARAM l) {
     switch (m) {
@@ -293,6 +346,7 @@ static LRESULT CALLBACK TbProc(HWND h, UINT m, WPARAM w, LPARAM l) {
         EndPaint(h, &ps); return 0; }
     case WM_MOUSEMOVE: {
         int sub, i = TbHit((short)LOWORD(l), (short)HIWORD(l), &sub);
+        if ((w & MK_LBUTTON) && g_tbDragItem >= 0) { int dx = (short)LOWORD(l) - g_tbDragX, dy = (short)HIWORD(l) - g_tbDragY; if (dx * dx + dy * dy > 64) g_tbDragMoved = 1; }
         if (i != g_tbHot) {
             TRACKMOUSEEVENT te; te.cbSize = sizeof te; te.dwFlags = TME_LEAVE; te.hwndTrack = h; te.dwHoverTime = 0; TrackMouseEvent(&te);
             g_tbHot = i; InvalidateRect(h, NULL, FALSE);
@@ -301,8 +355,12 @@ static LRESULT CALLBACK TbProc(HWND h, UINT m, WPARAM w, LPARAM l) {
         }
         return 0; }
     case WM_MOUSELEAVE: g_tbHot = -1; InvalidateRect(h, NULL, FALSE); KillTimer(g_msg, MT_PV); SetTimer(g_msg, MT_PVREF, 250, NULL); return 0;
-    case WM_LBUTTONDOWN: g_tbDown = g_tbHot; InvalidateRect(h, NULL, FALSE); return 0;
-    case WM_LBUTTONUP: { int sub, i = TbHit((short)LOWORD(l), (short)HIWORD(l), &sub); if (i >= 0 && i == g_tbDown) TbClick(i, sub); g_tbDown = -1; InvalidateRect(h, NULL, FALSE); return 0; }
+    case WM_LBUTTONDOWN: g_tbDown = g_tbHot; g_tbDragItem = g_tbHot; g_tbDragMoved = 0; g_tbDragX = (short)LOWORD(l); g_tbDragY = (short)HIWORD(l); SetCapture(h); if (g.tbZ == 1) SetWindowPos(h, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE); InvalidateRect(h, NULL, FALSE); return 0;
+    case WM_LBUTTONUP: {
+        int sub, i = TbHit((short)LOWORD(l), (short)HIWORD(l), &sub); if (GetCapture() == h) ReleaseCapture();
+        if (g_tbDragMoved && g_tbDragItem >= 0) TbDrop(g_tbDragItem, i);
+        else if (i >= 0 && i == g_tbDown && !g.tbEdit) TbClick(i, sub);
+        g_tbDown = -1; g_tbDragItem = -1; g_tbDragMoved = 0; InvalidateRect(h, NULL, FALSE); return 0; }
     case WM_RBUTTONUP: { int sub, i = TbHit((short)LOWORD(l), (short)HIWORD(l), &sub); TbContext(i, sub); return 0; }
     }
     return DefWindowProcW(h, m, w, l);

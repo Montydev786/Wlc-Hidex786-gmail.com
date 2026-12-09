@@ -1,21 +1,25 @@
-/* mset.h - settings window, Windows 10 "Settings" layout: category sidebar + page title + flat rows
- * (On/Off toggles, drop-down boxes, thin sliders, flat buttons). Touch friendly: drag the page to scroll. */
-enum { ST_TOG, ST_INT, ST_ENUM, ST_COL, ST_STR, ST_FILE, ST_ACT, ST_THEME, ST_FONT };
-enum { A_FAV = 1, A_TILE, A_TB, A_TRAY, A_REMOVE, A_BACKUP, A_RESTORE, A_RESET, A_STAR, A_WLC };
-enum { S_TB, S_VIS, S_RV, S_ST, S_WL, S_PER, S_DK, S_APPS, S_BK };
-static const wchar_t *SECS[] = { L"Taskbar", L"General", L"Reveal bar", L"Start panel", L"Window look", L"Personalize", L"Desktop", L"Apps", L"Backup" };
-#define NSECS 9
+/* mset.h - settings window: custom touch-friendly list (scroll by drag, toggles, sliders, pickers) */
+enum { ST_TOG, ST_INT, ST_ENUM, ST_COL, ST_STR, ST_FILE, ST_ACT, ST_THEME, ST_FONT, ST_WC };
+enum { A_FAV = 1, A_TILE, A_TB, A_TRAY, A_REMOVE, A_BACKUP, A_RESTORE, A_RESET, A_STAR, A_WLC, A_SHUF, A_ABOUT, A_DKTILE, A_DKADD, A_PANEADD, A_WCAPPLY, A_WCPRESET, A_WCRESET, A_THSAVE, A_THLOAD, A_SHUFTHEME, A_WCSHUF, A_SHELLSET, A_SHELLRESTORE, A_FAKEAPP };
+enum { S_TB, S_RV, S_ST, S_ICO, S_WL, S_WC, S_PER, S_DK, S_APPS, S_ANIM, S_GEN };
+#define S_VIS S_TB      /* visibility options live in the Taskbar section */
+#define S_BK S_GEN
+static const wchar_t *SECS[] = { L"Taskbar", L"Reveal bar", L"Start & panel", L"Icons", L"Window look", L"Wine controls", L"Personalize", L"Desktop", L"Apps", L"Animation", L"General" };
+#define NSECS 11
 static const wchar_t *O_POS[] = { L"Bottom", L"Top", L"Left", L"Right" }, *O_AL[] = { L"Left", L"Middle", L"Right" },
-    *O_AL2[] = { L"Start (left / top)", L"Middle", L"End (right / bottom)" },
-    *O_DIV[] = { L"None", L"Thin", L"Medium", L"Bold" }, *O_RVP[] = { L"Bottom", L"Top", L"Left", L"Right" },
-    *O_RVA[] = { L"Blink", L"Fade", L"Slide from taskbar edge", L"Slide from left", L"Slide from right", L"Slide from top", L"Slide from bottom", L"None" },
-    *O_SA[] = { L"Fade", L"Slide up", L"Slide down", L"Slide from left", L"Slide from right" },
-    *O_SZ[] = { L"Compact", L"Normal", L"Medium", L"Large", L"Full screen" },
-    *O_SI[] = { L"Windows flag", L"Windows 98 colours", L"Windows 7 orb", L"Windows 8 tiles", L"Ubuntu circle", L"Arch", L"Mint leaf", L"Xfce mouse", L"Cinnamon", L"KDE K", L"Grid dots", L"Menu lines", L"Diamond", L"Star", L"Heart", L"Disc", L"Letter S", L"Monty M", L"Nine boxes" },
+    *O_DIV[] = { L"None", L"Thin", L"Medium", L"Bold" }, *O_FS[] = { L"Keep visible", L"Visible over app", L"Floating icon", L"Hide bar" },
+    *O_AP[] = { L"Full screen", L"Maximized", L"Both" }, *O_RVP[] = { L"Bottom", L"Top", L"Left", L"Right" }, *O_RVA[] = { L"Blink", L"Fade", L"Slide from edge", L"Slide from left", L"Slide from right", L"Grow" },
+    *O_SZ[] = { L"Small", L"Normal", L"Medium", L"Large", L"Full screen" },
+    *O_LVL[] = { L"1 (smallest)", L"2", L"3", L"4", L"5", L"6", L"7", L"8 (largest)" }, *O_UP[] = { L"Left", L"Center", L"Right" }, *O_UIS[] = { L"Windows 10 (flat)", L"Rounded modern" }, *O_TIA[] = { L"Theme", L"Left", L"Center", L"Right" }, *O_CLK[] = { L"Digital", L"Analog (circle)", L"Analog (square)" },
+    *O_ULC[] = { L"Theme accent", L"According to the app", L"Selected colour", L"Random per app" },
+    *O_SI_UNUSED = L"",
     *O_BM[] = { L"Theme", L"Colour", L"Transparent" }, *O_BG[] = { L"Theme", L"Colour", L"Picture" }, *O_EF[] = { L"None", L"Glass", L"Frosted glass", L"3D" },
     *O_IP[] = { L"Preset 1 thin", L"Preset 2 ring", L"Preset 3 disc", L"Preset 4 box", L"Preset 5 filled box", L"Preset 6 medium", L"Preset 7 ring", L"Preset 8 disc", L"Preset 9 box", L"Preset 10 filled box", L"Preset 11 bold", L"Preset 12 ring", L"Preset 13 disc", L"Preset 14 box", L"Preset 15 filled box" },
     *O_MD[] = { L"None", L"Dark", L"Light", L"AMOLED", L"Rose", L"Sapphire", L"Aero" }, *O_CN[] = { L"Top-left", L"Top-right", L"Bottom-left", L"Bottom-right" },
     *O_FT[] = { L"Crop to fill", L"Fit", L"Stretch", L"Center", L"Tile" },
+    *O_AL2[] = { L"Start (left / top)", L"Middle", L"End (right / bottom)" }, *O_BP[] = { L"Left", L"Right", L"Top", L"Bottom" }, *O_FIRST[] = { L"App list first", L"Pinned tiles first" },
+    *O_SPLIT[] = { L"Automatic", L"Side by side", L"Stacked" }, *O_SANIM[] = { L"None", L"Fade", L"Slide from taskbar", L"Slide from left", L"Fade + slide", L"Pop" },
+    *O_TZ[] = { L"Always in front of windows", L"Normal (windows can cover it)", L"Always behind windows" },
     *FONTS2[] = { L"Segoe UI", L"Tahoma", L"Arial", L"Verdana", L"Trebuchet MS", L"DejaVu Sans", L"Ubuntu", L"Cantarell", L"Noto Sans", L"Courier New", L"Times New Roman", L"Helvetica" };
 
 typedef struct { int sec; const wchar_t *label; int type; int *pi; wchar_t *ps; int lo, hi, step; const wchar_t *const *opts; int nopt; const wchar_t *key; int act; } Set;
@@ -24,71 +28,98 @@ typedef struct { int sec; const wchar_t *label; int type; int *pi; wchar_t *ps; 
 #define EN(s,l,f,o,n)       { s, l, ST_ENUM, &g.f, NULL, 0, (n) - 1, 1, o, n, L"" #f, 0 }
 #define CL(s,l,f)           { s, l, ST_COL,  &g.f, NULL, 0, 0, 0, NULL, 0, L"" #f, 0 }
 #define SS(s,l,var,key)     { s, l, ST_STR,  NULL, var, 0, 0, 0, NULL, 0, key, 0 }
-#define FI(s,l,var,key)     { s, l, ST_FILE, NULL, var, 0, 0, 0, NULL, 0, key, 0 }
+#define FI(s,l,var,key,flt) { s, l, ST_FILE, NULL, var, 0, 0, 0, NULL, 0, key, flt }
 #define AC(s,l,id)          { s, l, ST_ACT,  NULL, NULL, 0, 0, 0, NULL, 0, NULL, id }
+#define WC(i,l)             { S_WC, L"", ST_WC, NULL, NULL, 0, 0, 0, NULL, 0, NULL, i }      /* label comes from WCNAMES[i] */
+static const wchar_t *WCNAMES[29] = {
+    L"Scroll bar track", L"Active title bar", L"Inactive title bar", L"Menu background (menus, drop-down lists)", L"Window / edit / list background (tick box, radio, fields)",
+    L"Window frame / border", L"Menu text", L"Window text (labels, text, items)", L"Title bar text", L"Active border", L"Inactive border", L"Application workspace (MDI area)",
+    L"Selection background (lists, drop-down, progress bar)", L"Selection text", L"Button / control face (OK, Cancel, Next, Previous, On/Off, message box)",
+    L"Button border shadow", L"Disabled text", L"Button text", L"Inactive title text", L"Button border light", L"Frame dark shadow", L"Frame light",
+    L"Tooltip text", L"Tooltip background", L"Hover / hot-track", L"Title gradient (active)", L"Title gradient (inactive)", L"Menu hover highlight", L"Menu bar" };
 static Set SETS[] = {
-    /* ---- Taskbar ---- */
+    TG(S_TB, L"Start button", tbStart), TG(S_TB, L"Search box (Cortana style)", tbSearch), SL(S_TB, L"Search box width", srchW, 100, 520, 10),
+    TG(S_TB, L"Pinned apps", tbPinsOn), TG(S_TB, L"Running apps", tbRunsOn), TG(S_TB, L"Date (under the time)", tbDate), TG(S_TB, L"Multiple-window indicator line", tbMulti),
+    TG(S_TB, L"Edit layout: drag elements to move them", tbEdit), SL(S_TB, L"Start button width (0 = auto)", stBtnW, 0, 160, 2), SL(S_TB, L"Start button height (0 = auto)", stBtnH, 0, 120, 2),
+    SL(S_TB, L"Show-desktop button width", deskW, 6, 80, 2),
+    CL(S_ICO, L"Start button colour", ic11), CL(S_ICO, L"Power colour", ic0), CL(S_ICO, L"Settings colour", ic1), CL(S_ICO, L"Run colour", ic2), CL(S_ICO, L"Programs colour", ic3),
+    CL(S_ICO, L"System apps colour", ic4), CL(S_ICO, L"App list colour", ic5), CL(S_ICO, L"Pinned tiles colour", ic6), CL(S_ICO, L"Add (+) colour", ic7), CL(S_ICO, L"Search colour", ic8),
+    CL(S_ICO, L"Show desktop colour", ic9), CL(S_ICO, L"User icon colour", ic10),
+    TG(S_ST, L"Profile picture + name", stUserOn), EN(S_ST, L"Profile position", stUserPos, O_UP, 3), SL(S_ST, L"Profile picture size", avSize, 24, 110, 2), TG(S_ST, L"Search box", stSrchOn),
+    TG(S_ST, L"Filter button", stFiltOn), TG(S_ST, L"Add (+) button", stAddOn), TG(S_ST, L"Shuffle button", stShufOn), SL(S_ST, L"Vertical bar size", vbSize, 36, 96, 2), SL(S_ST, L"App list share (%)", stSplitPct, 20, 80, 5),
+    TG(S_ST, L"Button: app list", vbOn0), TG(S_ST, L"Button: pinned tiles", vbOn1), TG(S_ST, L"Button: programs", vbOn2), TG(S_ST, L"Button: system apps", vbOn3), TG(S_ST, L"Button: run", vbOn4),
+    TG(S_ST, L"Button: settings", vbOn5), TG(S_ST, L"Button: power", vbOn6),
+    TG(S_ST, L"Right pane instead of tiles (Windows 7 / Zorin)", stRight), CL(S_ST, L"Right pane text colour", stPaneTxt), AC(S_ST, L"Add a place to the right pane...", A_PANEADD),
+    EN(S_DK, L"Clock widget style", dkClockStyle, O_CLK, 3), TG(S_DK, L"Pinned tile on the desktop", dkTileOn), SL(S_DK, L"Desktop tile opacity (0 = invisible)", dkTileAlpha, 0, 100, 5), AC(S_DK, L"Choose the desktop tile...", A_DKTILE), AC(S_DK, L"Add a shortcut to the desktop...", A_DKADD),
+    WC(0, WCNAMES[0]), WC(1, WCNAMES[1]), WC(2, WCNAMES[2]), WC(3, WCNAMES[3]), WC(4, WCNAMES[4]), WC(5, WCNAMES[5]), WC(6, WCNAMES[6]), WC(7, WCNAMES[7]), WC(8, WCNAMES[8]), WC(9, WCNAMES[9]),
+    WC(10, WCNAMES[10]), WC(11, WCNAMES[11]), WC(12, WCNAMES[12]), WC(13, WCNAMES[13]), WC(14, WCNAMES[14]), WC(15, WCNAMES[15]), WC(16, WCNAMES[16]), WC(17, WCNAMES[17]), WC(18, WCNAMES[18]),
+    WC(19, WCNAMES[19]), WC(20, WCNAMES[20]), WC(21, WCNAMES[21]), WC(22, WCNAMES[22]), WC(23, WCNAMES[23]), WC(24, WCNAMES[24]), WC(25, WCNAMES[25]), WC(26, WCNAMES[26]), WC(27, WCNAMES[27]), WC(28, WCNAMES[28]),
+    SL(S_WC, L"Scroll bar width (0 = theme)", wcScroll, 0, 30, 1), SL(S_WC, L"Menu height (0 = theme)", wcMenuH, 0, 40, 2),
+    AC(S_WC, L"Load control colours of an OS theme (16 presets)...", A_WCPRESET), AC(S_WC, L"Shuffle all control colours", A_WCSHUF), AC(S_WC, L"Apply to Wine now", A_WCAPPLY), AC(S_WC, L"Reset all to the theme", A_WCRESET),
+    EN(S_GEN, L"Interface style", uiStyle, O_UIS, 2), AC(S_GEN, L"Random look for all elements (shuffle)", A_SHUFTHEME),
+    AC(S_GEN, L"Save all settings as a theme file...", A_THSAVE), AC(S_GEN, L"Load a saved theme file...", A_THLOAD),
+    AC(S_GEN, L"Make DeskMon the default taskbar (wfm.exe)", A_SHELLSET), AC(S_GEN, L"Restore the original wfm.exe", A_SHELLRESTORE),
+    AC(S_GEN, L"About / support the project", A_ABOUT),
+    FI(S_ICO, L"Start button icon", S_icon[11], L"ico11", 3), FI(S_ICO, L"Power icon", S_icon[0], L"ico0", 3), FI(S_ICO, L"Settings icon", S_icon[1], L"ico1", 3),
+    FI(S_ICO, L"Run icon", S_icon[2], L"ico2", 3), FI(S_ICO, L"Programs icon", S_icon[3], L"ico3", 3), FI(S_ICO, L"System apps icon", S_icon[4], L"ico4", 3),
+    FI(S_ICO, L"App list icon", S_icon[5], L"ico5", 3), FI(S_ICO, L"Pinned tiles icon", S_icon[6], L"ico6", 3), FI(S_ICO, L"Add (+) icon", S_icon[7], L"ico7", 3),
+    FI(S_ICO, L"Search icon", S_icon[8], L"ico8", 3), FI(S_ICO, L"Show desktop icon", S_icon[9], L"ico9", 3), FI(S_ICO, L"User icon", S_icon[10], L"ico10", 3),
+    TG(S_ANIM, L"Animations", animOn), SL(S_ANIM, L"Animation speed (%)", animSpeed, 40, 300, 10), EN(S_ANIM, L"Start panel animation", stAnim, O_SANIM, 6),
+    EN(S_ANIM, L"Taskbar show / hide animation", rvAnim, O_RVA, 6), TG(S_ANIM, L"Pinned tile slide animation", stTileAnim), TG(S_ANIM, L"Window title bar fade-in", winFade),
+    TG(S_GEN, L"Open settings when the app starts", openSet),
     EN(S_TB, L"Position", tbPos, O_POS, 4), EN(S_TB, L"Alignment", tbAlign, O_AL, 3), SL(S_TB, L"Taskbar height", tbHeight, 24, 90, 2),
     TG(S_TB, L"Auto-fit width to running apps", tbAutoW), SL(S_TB, L"Icon size", tbIcon, 12, 48, 2), TG(S_TB, L"Show window titles on buttons", tbTitles),
     TG(S_TB, L"Rounded corners", tbRound), SL(S_TB, L"Detach from edge", tbDetach, 0, 40, 1), TG(S_TB, L"Custom taskbar colour", tbUseCol), CL(S_TB, L"Taskbar colour", tbCol),
-    SL(S_TB, L"Taskbar opacity", tbOpacity, 0, 100, 5), TG(S_TB, L"Running app underline", tbUnder), SL(S_TB, L"Underline height", tbUnderH, 1, 8, 1),
-    TG(S_TB, L"Underline colour from app icon", tbUnderAdapt), EN(S_TB, L"Divider line", tbDivider, O_DIV, 4), TG(S_TB, L"Show clock", tbClock), TG(S_TB, L"Show day name", tbDay),
-    TG(S_TB, L"Show-desktop button", tbDesk), SL(S_TB, L"Show-desktop button width", tbDeskW, 4, 60, 2), TG(S_TB, L"App tray", tbTray), TG(S_TB, L"Hover preview of running apps", tbPreview),
+    SL(S_TB, L"Taskbar opacity (0 = invisible)", tbOpacity, 0, 100, 5), TG(S_TB, L"Running app underline", tbUnder), SL(S_TB, L"Line thickness (large = highlights the whole button)", tbUnderH, 1, 60, 1), CL(S_TB, L"Line colour (when \"Selected colour\")", tbLineCol),
+    EN(S_TB, L"Line colour mode", tbUnderAdapt, O_ULC, 4), EN(S_TB, L"Divider line", tbDivider, O_DIV, 4), TG(S_TB, L"Show clock", tbClock), TG(S_TB, L"Show day name", tbDay),
+    TG(S_TB, L"Show-desktop button", tbDesk), TG(S_TB, L"App tray", tbTray), TG(S_TB, L"Hover preview of running apps", tbPreview),
     SL(S_TB, L"Preview width", pvW, 120, 480, 10), SL(S_TB, L"Preview height", pvH, 80, 360, 10), TG(S_TB, L"Classic original look of the theme", tbClassic),
-    SL(S_TB, L"Start button width (%)", tbStartPct, 60, 200, 5), SL(S_TB, L"Start button icon size (%)", tbStartIc, 50, 150, 5),
-    TG(S_TB, L"Search box in the taskbar (Cortana style)", tbSearch), SL(S_TB, L"Search box width", tbSearchW, 80, 600, 10), SL(S_TB, L"Search box height (%)", tbSearchH, 40, 100, 5),
-    /* ---- General ---- */
-    TG(S_VIS, L"Hide Winlator's built-in taskbar", hideWine), TG(S_VIS, L"Start with the container", autoStart), SL(S_VIS, L"Startup delay (seconds)", startDelay, 0, 60, 1),
-    /* ---- Reveal bar / auto-hide ---- */
-    TG(S_RV, L"Reveal bar", rvOn), TG(S_RV, L"Auto-hide taskbar (normal + desktop mode)", rvAlways), CL(S_RV, L"Bar colour", rvCol), EN(S_RV, L"Bar position (screen edge)", rvPos, O_RVP, 4),
-    EN(S_RV, L"Bar alignment along the edge", rvAlign, O_AL2, 3), TG(S_RV, L"L-shaped corners", rvL), SL(S_RV, L"Bar opacity", rvOpacity, 0, 100, 5), SL(S_RV, L"Bar thickness", rvH, 2, 24, 1),
-    SL(S_RV, L"Bar length", rvW, 20, 1920, 20), SL(S_RV, L"Taskbar visible for (seconds)", rvSecs, 1, 30, 1), EN(S_RV, L"Show / hide animation", rvAnim, O_RVA, 8),
-    SL(S_RV, L"Animation speed (ms, lower = faster)", rvMs, 0, 1000, 20),
-    /* ---- Start panel ---- */
-    EN(S_ST, L"Panel size", stSize, O_SZ, 5), SL(S_ST, L"Panel width (%)", stWpct, 50, 150, 5), SL(S_ST, L"Panel height (%)", stHpct, 50, 150, 5),
-    SL(S_ST, L"Panel position left / right", stOffX, -600, 600, 10), SL(S_ST, L"Panel position up / down", stOffY, -600, 600, 10),
-    EN(S_ST, L"Start button icon", stIcon, O_SI, 19), TG(S_ST, L"Custom start button colour", stUseCol), CL(S_ST, L"Start button colour", stCol),
-    SS(S_ST, L"User name", S_user, L"user"), FI(S_ST, L"Profile picture", S_pic, L"pic"), SL(S_ST, L"Profile picture size", stPic, 24, 96, 2),
-    EN(S_ST, L"Vertical bar background", stBarMode, O_BM, 3), CL(S_ST, L"Vertical bar colour", stBarCol), SL(S_ST, L"Vertical bar width", stVbar, 36, 90, 2),
-    EN(S_ST, L"Panel background", stBgMode, O_BG, 3), CL(S_ST, L"Panel colour", stBgCol), FI(S_ST, L"Panel picture", S_stbg, L"stbg"), SL(S_ST, L"Panel opacity", stOpacity, 0, 100, 5),
-    TG(S_ST, L"Different colour per tile", stTileCol), SL(S_ST, L"Tile opacity", stTileAlpha, 0, 100, 5), TG(S_ST, L"Tile move animation", stTileAnim), SL(S_ST, L"Tile size", stTilePx, 40, 160, 4),
-    SL(S_ST, L"App row height", stRow, 24, 64, 2), SL(S_ST, L"App icon size", stAppIc, 16, 48, 2), SL(S_ST, L"App list width (%)", stAppsPct, 20, 80, 5),
+    EN(S_TB, L"Taskbar layer", tbZ, O_TZ, 3), TG(S_TB, L"App tray as a grid popup", trayGrid), TG(S_TB, L"All-windows preview button", tvOn),
+    TG(S_VIS, L"Hide Winlator's built-in taskbar", hideWine),
+    TG(S_VIS, L"Start with the container", autoStart), SL(S_VIS, L"Startup delay (seconds)", startDelay, 0, 60, 1),
+    TG(S_RV, L"Reveal bar", rvOn), TG(S_RV, L"Auto-hide taskbar always (normal + desktop mode)", rvAlways), CL(S_RV, L"Bar colour", rvCol), EN(S_RV, L"Bar position (screen edge)", rvPos, O_RVP, 4),
+    EN(S_RV, L"Bar alignment", rvAlign, O_AL2, 3), SL(S_RV, L"Bar opacity (0 = invisible)", rvOpacity, 0, 100, 5), SL(S_RV, L"Bar height", rvH, 2, 24, 1),
+    SL(S_RV, L"Bar width", rvW, 20, 1600, 20), SL(S_RV, L"Taskbar visible for (seconds)", rvSecs, 1, 30, 1),
+    EN(S_ST, L"Start panel size (5 levels)", stSize, O_SZ, 5), TG(S_ST, L"Custom start button colour", stUseCol), CL(S_ST, L"Start button colour", stCol),
+    SS(S_ST, L"User name", S_user, L"user"), FI(S_ST, L"Profile picture", S_pic, L"pic", 0), EN(S_ST, L"Vertical bar background", stBarMode, O_BM, 3), CL(S_ST, L"Vertical bar colour", stBarCol),
+    EN(S_ST, L"Panel background", stBgMode, O_BG, 3), CL(S_ST, L"Panel colour", stBgCol), FI(S_ST, L"Panel picture", S_stbg, L"stbg", 0), SL(S_ST, L"Panel opacity (0 = invisible)", stOpacity, 0, 100, 5),
+    TG(S_ST, L"Different colour per tile", stTileCol), SL(S_ST, L"Tile opacity (0 = invisible)", stTileAlpha, 0, 100, 5), EN(S_ST, L"Pinned tile size (8 levels)", stTileLvl, O_LVL, 8),
     TG(S_ST, L"Show app list", showApps), TG(S_ST, L"Show pinned tiles", showTiles),
-    TG(S_ST, L"Open / close animation", stAnimOn), EN(S_ST, L"Animation style", stAnim, O_SA, 5), SL(S_ST, L"Animation speed (ms, lower = faster)", stAnimMs, 0, 800, 20),
-    /* ---- Window look ---- */
-    TG(S_WL, L"Window look changer", wlOn), SL(S_WL, L"Title bar transparency", wlAlpha, 0, 100, 5), TG(S_WL, L"Apply to all window elements", wlAll), AC(S_WL, L"Open window look changer...", A_WLC),
-    /* ---- Personalize ---- */
+    EN(S_ST, L"Vertical bar position", stBarPos, O_BP, 4), EN(S_ST, L"Order of app list / tiles", stFirst, O_FIRST, 2), EN(S_ST, L"Arrangement", stSplit, O_SPLIT, 3),
+    AC(S_ST, L"Shuffle tile sizes and colours", A_SHUF),
+    SL(S_ST, L"Panel width (0 = auto)", stCustW, 0, 1600, 10), SL(S_ST, L"Panel height (0 = auto)", stCustH, 0, 1600, 10),
+    SL(S_ST, L"Panel position: left / right", stOffX, -400, 400, 5), SL(S_ST, L"Panel position: up / down", stOffY, -400, 400, 5),
+    TG(S_ST, L"Close when clicking anywhere else", stAutoClose),
+    TG(S_WL, L"Double pin: click the pin again to lock the window", tiPinTri), EN(S_WL, L"Title alignment", tiAlign, O_TIA, 4),
+    TG(S_WL, L"Drag a bar to the screen top to maximize", tiDragMax), TG(S_WL, L"Drag a maximized bar to restore", tiDragRestore),
+    CL(S_WL, L"Close button hover", hv0), CL(S_WL, L"Maximize button hover", hv1), CL(S_WL, L"Minimize button hover", hv2), CL(S_WL, L"Snap right hover", hv3),
+    CL(S_WL, L"Snap left hover", hv4), CL(S_WL, L"Pin button hover", hv5), CL(S_WL, L"Roll-up button hover", hv6),
+    TG(S_WL, L"Window look changer", wlOn), SL(S_WL, L"Title bar opacity (0 = invisible)", wlAlpha, 0, 100, 5), TG(S_WL, L"Apply to all window elements", wlAll), AC(S_WL, L"Open Theme Lab / window look options...", A_WLC),
     { S_PER, L"Theme", ST_THEME, NULL, NULL, 0, 0, 0, NULL, 0, L"theme", 0 }, EN(S_PER, L"Effect", pEffect, O_EF, 4), SL(S_PER, L"Blur / frost amount", pBlur, 0, 100, 5),
     TG(S_PER, L"Custom accent colour", pAccOn), CL(S_PER, L"Accent colour", pAcc), SL(S_PER, L"Glass shine", pShine, 0, 100, 5), SL(S_PER, L"Glass gloss", pGloss, 0, 100, 5),
     TG(S_PER, L"Shadow", pShadow), TG(S_PER, L"Round all corners", pRound), TG(S_PER, L"Effect on taskbar", effTb), TG(S_PER, L"Effect on start panel", effSt), TG(S_PER, L"Effect on preview", effPv),
     TG(S_PER, L"Effect on window title bar", effWin), TG(S_PER, L"Effect on installer", effInst), EN(S_PER, L"Icon preset", pIcon, O_IP, 15), EN(S_PER, L"Mode", pMode, O_MD, 7),
     TG(S_PER, L"Icons follow theme colour", pTint), TG(S_PER, L"Fill icon shapes with colour", pFill), { S_PER, L"Font", ST_FONT, NULL, NULL, 0, 0, 0, NULL, 0, L"font", 0 },
     SL(S_PER, L"Font size", fontSize, 8, 24, 1), SL(S_PER, L"UI scale", uiScale, 70, 170, 5),
-    /* ---- Desktop ---- */
     TG(S_DK, L"Desktop mode", dkOn), SL(S_DK, L"Icon grid size", dkGrid, 56, 160, 4), TG(S_DK, L"Snap icons to grid", dkSnap), EN(S_DK, L"Shortcut start corner", dkCorner, O_CN, 4),
-    TG(S_DK, L"Show desktop icons", dkIcons), TG(S_DK, L"Clock widget", dkClock), TG(S_DK, L"Apps widget", dkApps), FI(S_DK, L"Wallpaper image", S_wall, L"wall"),
+    TG(S_DK, L"Show desktop icons", dkIcons), TG(S_DK, L"Clock widget", dkClock), TG(S_DK, L"Apps widget", dkApps), FI(S_DK, L"Wallpaper image", S_wall, L"wall", 0),
     EN(S_DK, L"Wallpaper fit", dkWallMode, O_FT, 5), CL(S_DK, L"Background colour", dkBgCol), TG(S_DK, L"Lock icon positions", dkLock),
-    /* ---- Apps / Backup ---- */
-    AC(S_APPS, L"Add to Start app list...", A_FAV), AC(S_APPS, L"Add pinned tile...", A_TILE), AC(S_APPS, L"Add to taskbar...", A_TB), AC(S_APPS, L"Add to app tray...", A_TRAY), AC(S_APPS, L"Remove an app...", A_REMOVE),
+    AC(S_APPS, L"Add a fake app from an image (icon only)...", A_FAKEAPP), TG(S_APPS, L"Keep desktop shortcuts and pinned tiles in sync", syncDesk), AC(S_APPS, L"Add to Start app list...", A_FAV), AC(S_APPS, L"Add pinned tile...", A_TILE), AC(S_APPS, L"Add to taskbar...", A_TB), AC(S_APPS, L"Add to app tray...", A_TRAY), AC(S_APPS, L"Remove an app...", A_REMOVE),
     AC(S_BK, L"Back up settings", A_BACKUP), AC(S_BK, L"Restore settings", A_RESTORE), AC(S_BK, L"Reset all settings", A_RESET), AC(S_BK, L"Star / support on GitHub", A_STAR),
 };
 #define NSETS ((int)(sizeof SETS / sizeof SETS[0]))
 
-static int g_setSec, g_setScroll, g_setDrag, g_setMoved, g_setScroll0, g_setSlide = -1, g_setHot = -1; static POINT g_setDP; static int g_setList[NSETS], g_setN;
-
-/* ---- geometry ---- */
-static int SetRowH(void)   { return ScaleI(58); }
-static int SetTitleH(void) { return ScaleI(76); }
-static int SetStatH(void)  { return ScaleI(26); }
-static int SetPad(void)    { return ScaleI(24); }
-static int SetHdrH(void)   { return ScaleI(70); }
-static int SetSbW(int w)   { int s = w * 27 / 100, lo = ScaleI(120), hi = ScaleI(240); return s < lo ? lo : (s > hi ? hi : s); }
-static int SetSbRowH(int h) { int r = ScaleI(46), mx = (h - SetHdrH() - SetStatH()) / NSECS, mn = ScaleI(28); return mx < r ? (mx < mn ? mn : mx) : r; }
+static int g_setSec, g_setScroll, g_setDrag, g_setMoved, g_setScroll0, g_setSlide = -1; static POINT g_setDP; static int g_setList[NSETS], g_setN;
+static int SetRowH(void) { return ScaleI(60); }
+static int SetBarH(void) { return ScaleI(50); }
 
 /* ---- small helpers ---- */
+static COLORREF WcCur(int i) { COLORREF v[NSYS]; if (g_wcOn[i]) return g_wcOv[i]; SysValues(CurTheme(), v); return v[i]; }
+static void AboutShow(void);
 static void ApplyAll(void) {
+    TiGlobals();
     int ti = FindTheme(S_theme); if (ti >= 0) g_themeIdx = ti;
-    g_hasCol = 0; RebuildEff(); BuildPal(); TbRelayout();
+    g_winAnimMs = (g.animOn && g.winFade) ? 220 * 100 / g.animSpeed : 0; RebuildEff(); BuildPal(); TbRelayout();
     if (g_st && g_stOpen) { StPosition(); InvalidateRect(g_st, NULL, FALSE); }
     if (g_dk && g.dkOn) InvalidateRect(g_dk, NULL, FALSE);
     if (g_set) InvalidateRect(g_set, NULL, FALSE);
@@ -129,11 +160,41 @@ static void Changed(const Set *s, BOOL fin) {
     if (k && fin) {
         if (!wcscmp(k, L"autoStart")) SetAutostart(g.autoStart);
         else if (!wcsncmp(k, L"wl", 2)) SkinBridge();
+        else if (!wcsncmp(k, L"wc", 2)) { g_wcScroll = g.wcScroll; g_wcMenuH = g.wcMenuH; ApplySystemLook(CurTheme()); }
         else if (!wcscmp(k, L"dkOn")) { DesktopToggle(); }
-        else if (!wcscmp(k, L"theme")) SkinBridge();
+        else if (!wcscmp(k, L"hideWine")) { if (g.hideWine) WineHide(); else WineShow(); }
+        else if (!wcsncmp(k, L"ico", 3)) ImgClear();
+        else if (!wcscmp(k, L"theme")) { int ti = FindTheme(S_theme); if (ti >= 0) ApplyTheme(ti); }
     }
     ApplyAll();
 }
+static const COLORREF g_swatch[16] = { RGB(0,120,215), RGB(232,17,35), RGB(16,137,62), RGB(255,140,0), RGB(136,23,152), RGB(0,153,188), RGB(233,30,99), RGB(255,214,0),
+    RGB(128,128,128), RGB(45,45,48), RGB(255,255,255), RGB(0,0,0), RGB(0,32,96), RGB(121,85,72), RGB(139,195,74), RGB(0,229,255) };
+static COLORREF g_swCur;
+static BOOL PickColorP(COLORREF *io) {                       /* 16 colour presets + a custom picker */
+    HMENU mn = CreatePopupMenu(); POINT pt; int i, c; GetCursorPos(&pt);
+    if (!mn) return PickColor(io);
+    for (i = 0; i < 16; i++) AppendMenuW(mn, MF_OWNERDRAW | (i > 0 && i % 4 == 0 ? MF_MENUBREAK : 0), (UINT_PTR)(i + 1), (LPCWSTR)(ULONG_PTR)(g_swatch[i] + 1));
+    AppendMenuW(mn, MF_STRING | MF_MENUBREAK, 100, L"Custom colour...");
+    g_swCur = *io; c = TrackPopupMenu(mn, TPM_RETURNCMD | TPM_NONOTIFY | TPM_LEFTALIGN | TPM_TOPALIGN, pt.x, pt.y, 0, g_set, NULL); DestroyMenu(mn);
+    if (c >= 1 && c <= 16) { *io = g_swatch[c - 1]; return TRUE; }
+    if (c == 100) return PickColor(io);
+    return FALSE;
+}
+static void ShellSwap(int on) {                              /* make DeskMon the default taskbar by swapping wfm.exe (original is kept as wfm.exe.monty-bak) */
+    wchar_t w[MAX_PATH], p[MAX_PATH], b[MAX_PATH], self[MAX_PATH]; static const wchar_t *sub2[3] = { L"", L"\\system32", L"\\syswow64" }; int i, done = 0;
+    GetWindowsDirectoryW(w, MAX_PATH); GetModuleFileNameW(NULL, self, MAX_PATH);
+    for (i = 0; i < 3; i++) {
+        _snwprintf(p, MAX_PATH - 1, L"%ls%ls\\wfm.exe", w, sub2[i]); p[MAX_PATH - 1] = 0; _snwprintf(b, MAX_PATH - 1, L"%ls.monty-bak", p); b[MAX_PATH - 1] = 0;
+        if (on) {
+            if (!_wcsicmp(self, p) || GetFileAttributesW(p) == INVALID_FILE_ATTRIBUTES) continue;
+            if (GetFileAttributesW(b) == INVALID_FILE_ATTRIBUTES && !MoveFileW(p, b)) continue;
+            if (CopyFileW(self, p, FALSE)) done++;
+        } else if (GetFileAttributesW(b) != INVALID_FILE_ATTRIBUTES) { if (MoveFileExW(b, p, MOVEFILE_REPLACE_EXISTING)) done++; }
+    }
+    SetStatus(done ? (on ? L"DeskMon is now the default taskbar (restart the container)." : L"Original wfm.exe restored.") : (on ? L"wfm.exe not found or not writable." : L"No backup of wfm.exe found."));
+}
+static unsigned Rnd(void) { static unsigned seed; if (!seed) seed = (unsigned)time(NULL) ^ GetTickCount(); seed = seed * 1103515245u + 12345u; return (seed >> 8) & 0x7fffff; }
 static void DoAct(int id) {
     wchar_t f[MAX_PATH]; POINT pt; static const wchar_t *LN[4] = { L"Start app list", L"Pinned tiles", L"Taskbar", L"App tray" }; int l, i;
     GetCursorPos(&pt);
@@ -154,138 +215,159 @@ static void DoAct(int id) {
     case A_RESET: if (MessageBoxW(g_set, L"Reset ALL settings to defaults?", APP_TITLE, MB_YESNO | MB_ICONWARNING) == IDYES) { CfgReset(); ApplyAll(); SetStatus(L"Settings reset."); } break;
     case A_STAR: ShellExecuteW(NULL, L"open", L"https://github.com/monty786-dev/Winlator-Wine-Look-changer", NULL, NULL, SW_SHOWNORMAL); break;
     case A_WLC: OpenSkinUi(); break;
+    case A_ABOUT: AboutShow(); break;
+    case A_SHELLSET: ShellSwap(1); break;
+    case A_SHELLRESTORE: ShellSwap(0); break;
+    case A_THSAVE: {
+        wchar_t nm[48] = L"My DeskMon theme", safe[48], fn[MAX_PATH];
+        if (MInput(L"Theme name", nm, 48)) { SanitizeName(nm, safe, 48); SaveCfg(); _snwprintf(fn, MAX_PATH - 1, L"%ls%ls.mset", g_themeDir, safe); fn[MAX_PATH - 1] = 0;
+            if (CopyFileW(g_mini, fn, FALSE)) SetStatus(L"Saved theme file: %ls", fn); else SetStatus(L"Could not save the theme file."); }
+        break; }
+    case A_THLOAD: {
+        WIN32_FIND_DATAW fd; wchar_t pat[MAX_PATH], fn[MAX_PATH]; static wchar_t names[32][MAX_PATH]; const wchar_t *it[32]; int n = 0, c; HANDLE hf;
+        _snwprintf(pat, MAX_PATH - 1, L"%ls*.mset", g_themeDir); pat[MAX_PATH - 1] = 0; hf = FindFirstFileW(pat, &fd);
+        if (hf != INVALID_HANDLE_VALUE) { do { wcsncpy(names[n], fd.cFileName, MAX_PATH - 1); names[n][MAX_PATH - 1] = 0; it[n] = names[n]; n++; } while (FindNextFileW(hf, &fd) && n < 32); FindClose(hf); }
+        if (!n) { SetStatus(L"No saved theme files yet."); break; }
+        c = MPopup(pt, it, n, -1);
+        if (c >= 0) { _snwprintf(fn, MAX_PATH - 1, L"%ls%ls", g_themeDir, names[c]); fn[MAX_PATH - 1] = 0;
+            if (CopyFileW(fn, g_mini, FALSE)) { LoadCfg(); ImgClear(); TiGlobals(); g_wcScroll = g.wcScroll; g_wcMenuH = g.wcMenuH; ApplySystemLook(CurTheme()); ApplyAll(); DesktopToggle(); g_stDirty = 1; SetStatus(L"Theme loaded: %ls", names[c]); } }
+        break; }
+    case A_SHUFTHEME: {                                       /* random look for every element */
+        int ti = (int)(Rnd() % (unsigned)g_nthemes);
+        wcsncpy(S_theme, g_themes[ti].name, 47); S_theme[47] = 0; g.pAccOn = 1; g.pAcc = (int)RGB(50 + Rnd() % 190, 50 + Rnd() % 190, 50 + Rnd() % 190);
+        g.pMode = (int)(Rnd() % 7); g.pEffect = (int)(Rnd() % 4); g.pIcon = (int)(Rnd() % 15); g.uiStyle = (int)(Rnd() % 2);
+        SaveCfg(); ApplyTheme(ti); ApplyAll(); SetStatus(L"Random look: %ls", S_theme); break; }
+    case A_WCSHUF: { int i; for (i = 0; i < NSYS; i++) { g_wcOv[i] = RGB(30 + Rnd() % 200, 30 + Rnd() % 200, 30 + Rnd() % 200); g_wcOn[i] = 1; } SaveWc(); ApplySystemLook(CurTheme()); SetStatus(L"Random control colours applied."); break; }
+    case A_FAKEAPP: {
+        wchar_t nm[48], path[MAX_PATH + 12];
+        if (!MBrowse(g_set, f, L"Images\0*.png;*.jpg;*.jpeg;*.ico;*.bmp\0All files\0*.*\0")) break;
+        BaseName(f, nm, 48);
+        if (MInput(L"Name of the app", nm, 48)) {
+            _snwprintf(path, MAX_PATH + 11, L"monty:img:%ls", f); path[MAX_PATH + 11] = 0;
+            ListAdd(L_FAV, path); if (g_nL[L_FAV]) wcsncpy(g_L[L_FAV][ListFind(L_FAV, path)].label, nm, 39);
+            ListAdd(L_TILE, path); { int k = ListFind(L_TILE, path); if (k >= 0) wcsncpy(g_L[L_TILE][k].label, nm, 39); }
+            SaveList(L_FAV); SaveList(L_TILE); g_stDirty = 1; ApplyAll(); SetStatus(L"Fake app added (list + tile).");
+        }
+        break; }
+    case A_DKTILE: {
+        static const wchar_t *nm[MAXL]; static wchar_t lb[MAXL][64]; int i, c;
+        for (i = 0; i < g_nL[L_TILE]; i++) { if (g_L[L_TILE][i].label[0]) wcsncpy(lb[i], g_L[L_TILE][i].label, 63); else BaseName(g_L[L_TILE][i].p, lb[i], 64); nm[i] = lb[i]; }
+        if (!g_nL[L_TILE]) { SetStatus(L"Pin a tile first."); break; }
+        c = MPopup(pt, nm, g_nL[L_TILE], -1);
+        if (c >= 0) { wcsncpy(S_dkTile, g_L[L_TILE][c].p, MAX_PATH - 1); MWrS(L"dktile", S_dkTile); g.dkTileOn = 1; MWr(L"cfg", L"dkTileOn", 1); ApplyAll(); SetStatus(L"Desktop tile set."); }
+        break; }
+    case A_DKADD: if (MBrowse(g_set, f, L"Programs and shortcuts\0*.exe;*.lnk;*.bat\0All files\0*.*\0")) { ListAdd(L_DESK, f); DesktopLayoutAll(); SetStatus(L"Shortcut added to the desktop."); } break;
+    case A_PANEADD: if (MBrowse(g_set, f, L"All files\0*.*\0")) { LItem *n; if (g_nL[L_PANE] < MAXL) { n = &g_L[L_PANE][g_nL[L_PANE]++]; memset(n, 0, sizeof *n); wcsncpy(n->p, f, MAX_PATH - 1); n->w = n->h = 1; SaveList(L_PANE); SetStatus(L"Added to the right pane."); } } break;
+    case A_WCAPPLY: g_wcScroll = g.wcScroll; g_wcMenuH = g.wcMenuH; ApplySystemLook(CurTheme()); SetStatus(L"Wine control colours applied (apps opened later pick them up too)."); break;
+    case A_WCRESET: { int i; for (i = 0; i < NSYS; i++) g_wcOn[i] = 0; SaveWc(); ApplySystemLook(CurTheme()); SetStatus(L"Control colours follow the theme again."); break; }
+    case A_WCPRESET: {
+        static const wchar_t *nm[MAXTHEME]; COLORREF v[NSYS]; int i, c;
+        for (i = 0; i < g_nthemes; i++) nm[i] = g_themes[i].name;
+        c = MPopup(pt, nm, g_nthemes, -1);
+        if (c >= 0) { SysValues(&g_themes[c], v); for (i = 0; i < NSYS; i++) { g_wcOv[i] = v[i]; g_wcOn[i] = 1; } SaveWc(); ApplySystemLook(CurTheme()); SetStatus(L"Loaded the control colours of %ls.", g_themes[c].name); }
+        break; }
+    case A_SHUF: ShuffleTiles(); if (g_st) InvalidateRect(g_st, NULL, FALSE); SetStatus(L"Tiles shuffled."); break;
     }
-}
-
-/* ---- Windows 10 style controls ---- */
-static void BoxC(HDC dc, const RECT *r, int bw, COLORREF border, COLORREF fill) {
-    FillRectC(dc, r->left, r->top, r->right, r->bottom, border);
-    FillRectC(dc, r->left + bw, r->top + bw, r->right - bw, r->bottom - bw, fill);
-}
-static void Chevron(HDC dc, int cx, int cy, COLORREF c) {
-    HPEN p = CreatePen(PS_SOLID, 2, c), o = (HPEN)SelectObject(dc, p);
-    MoveToEx(dc, cx - 5, cy - 2, NULL); LineTo(dc, cx, cy + 3); LineTo(dc, cx + 6, cy - 3);
-    SelectObject(dc, o); DeleteObject(p);
-}
-static void DrawDrop(HDC dc, const RECT *r, const wchar_t *txt, BOOL hot) {
-    RECT q = *r; BoxC(dc, r, 2, hot ? P.panelTxt : Blend(P.panel, P.panelTxt, 45), Blend(P.panel, P.panelTxt, 5));
-    q.left += ScaleI(10); q.right -= ScaleI(30); Txt(dc, txt, &q, DT_SINGLELINE | DT_VCENTER | DT_END_ELLIPSIS, P.panelTxt);
-    Chevron(dc, r->right - ScaleI(16), (r->top + r->bottom) / 2, P.panelDim);
-}
-static void DrawToggle(HDC dc, const RECT *row, int on, int right) {
-    int tw = ScaleI(44), th = ScaleI(22), cy = (row->top + row->bottom) / 2, rd = th / 2 - 4; RECT p2, tx;
-    p2.right = right; p2.left = right - tw; p2.top = cy - th / 2; p2.bottom = p2.top + th;
-    if (on) RRect(dc, &p2, th, P.acc, P.acc); else RRect(dc, &p2, th, P.panel, P.panelTxt);
-    Disc(dc, on ? p2.right - th / 2 : p2.left + th / 2, cy, rd, on ? P.accTxt : P.panelTxt, on ? P.accTxt : P.panelTxt);
-    tx = *row; tx.right = p2.left - ScaleI(10); tx.left = tx.right - ScaleI(44); Txt(dc, on ? L"On" : L"Off", &tx, DT_SINGLELINE | DT_VCENTER | DT_RIGHT, P.panelTxt);
-}
-static HFONT SetBigFont(void) {
-    static HFONT f; static int px; static wchar_t nm[32]; int want = ScaleI(g.fontSize) * 4 / 3 * 7 / 4;
-    if (!f || px != want || wcscmp(nm, S_font) != 0) { HFONT n = MakeFont(S_font, want, 0); if (n) { if (f) DeleteObject(f); f = n; px = want; wcscpy(nm, S_font); } }
-    return f ? f : g_fTbB;
 }
 
 /* ---- paint ---- */
 static void SetPaint(HDC dc, int w, int h) {
-    RECT r, q; int i, rh = SetRowH(), th = SetTitleH(), sh = SetStatH(), pad = SetPad(), sbw = SetSbW(w), srh = SetSbRowH(h), hdr = SetHdrH(); wchar_t v[96];
-    COLORREF side = Blend(P.panel, P.panelTxt, 7);
+    RECT r, q, bar, card; int i, rh = SetRowH(), bh = SetBarH(); wchar_t v[96]; COLORREF cardBg = Blend(P.panel, P.panelTxt, 7), cardLn = Blend(P.panel, P.panelTxt, 15);
     FillRectC(dc, 0, 0, w, h, P.panel);
-    /* sidebar */
-    FillRectC(dc, 0, 0, sbw, h, side);
-    { RECT ic; int d = ScaleI(26); SetRect(&ic, pad / 2 + 2, (hdr - d) / 2, pad / 2 + 2 + d, (hdr + d) / 2); DrawUiIcon(dc, UI_SETTINGS, &ic, P.panelTxt);
-      SelectObject(dc, g_fTbB); q.left = ic.right + ScaleI(8); q.right = sbw - 6; q.top = 0; q.bottom = hdr; Txt(dc, L"Settings", &q, DT_SINGLELINE | DT_VCENTER | DT_END_ELLIPSIS, P.panelTxt); }
-    for (i = 0; i < NSECS; i++) {
-        int y = hdr + i * srh; BOOL sel = (i == g_setSec);
-        if (sel) { FillRectC(dc, 0, y, sbw, y + srh, Blend(side, P.panelTxt, 14)); FillRectC(dc, 0, y + srh * 20 / 100, ScaleI(4), y + srh * 80 / 100, P.acc); }
-        SelectObject(dc, sel ? g_fTbB : g_fTb);
-        SetRect(&q, pad, y, sbw - 6, y + srh); Txt(dc, SECS[i], &q, DT_SINGLELINE | DT_VCENTER | DT_END_ELLIPSIS, P.panelTxt);
-    }
-    /* page title */
-    SelectObject(dc, SetBigFont()); SetRect(&q, sbw + pad, 0, w - pad, th); Txt(dc, SECS[g_setSec], &q, DT_SINGLELINE | DT_VCENTER | DT_END_ELLIPSIS, P.panelTxt);
+    SetRect(&bar, 0, 0, w, bh); PaintSurface(dc, &bar, P.barA, P.barB, g.effWin); FillRectC(dc, 0, bh - 3, w, bh, P.acc);
+    SelectObject(dc, g_fTbB);
+    q = bar; q.right = bh; Txt(dc, L"<", &q, DT_SINGLELINE | DT_VCENTER | DT_CENTER, P.txt);
+    q = bar; q.left = w - bh; Txt(dc, L">", &q, DT_SINGLELINE | DT_VCENTER | DT_CENTER, P.txt);
+    q = bar; q.left = bh; q.right = w - bh; q.bottom -= 3; Txt(dc, SECS[g_setSec], &q, DT_SINGLELINE | DT_VCENTER | DT_CENTER, P.txt);
     SelectObject(dc, g_fTb);
-    /* rows */
-    {   HRGN rg = CreateRectRgn(sbw, th, w, h - sh); SelectClipRgn(dc, rg);
+    {   HRGN rg = CreateRectRgn(0, bh, w, h - ScaleI(26)); SelectClipRgn(dc, rg);
         for (i = 0; i < g_setN; i++) {
-            const Set *s = &SETS[g_setList[i]]; int y = th + i * rh - g_setScroll; BOOL hot = (i == g_setHot);
-            int ctl = (s->type == ST_TOG) ? ScaleI(120) : (s->type == ST_COL ? ScaleI(90) : ScaleI(240));
-            if (y + rh < th || y > h) continue;
-            SetRect(&r, sbw, y, w, y + rh);
-            if (hot && s->type != ST_INT && s->type != ST_ACT) FillRectC(dc, r.left, r.top, r.right, r.bottom - 1, Blend(P.panel, P.panelTxt, 5));
-            FillRectC(dc, sbw + pad, y + rh - 1, w - pad, y + rh, Blend(P.panel, P.panelTxt, 10));
-            q = r; q.left = sbw + pad; q.right = w - pad - ctl; if (q.right < q.left + ScaleI(60)) q.right = q.left + ScaleI(60);
-            if (s->type == ST_ACT) {
-                RECT b = r; b.left = sbw + pad; b.right = b.left + ScaleI(320); if (b.right > w - pad) b.right = w - pad; b.top += ScaleI(9); b.bottom -= ScaleI(10);
-                BoxC(dc, &b, 2, hot ? P.panelTxt : Blend(P.panel, P.panelTxt, 30), Blend(P.panel, P.panelTxt, hot ? 18 : 12));
-                Txt(dc, s->label, &b, DT_SINGLELINE | DT_VCENTER | DT_CENTER | DT_END_ELLIPSIS, P.panelTxt); continue;
-            }
+            const Set *s = &SETS[g_setList[i]]; int y = bh + i * rh - g_setScroll;
+            if (y + rh < bh || y > h) continue;
+            SetRect(&r, 0, y, w, y + rh); SetRect(&card, 10, y + 5, w - 10, y + rh - 3);
+            if (s->type == ST_ACT) { RRect(dc, &card, ScaleI(16), P.acc, P.acc); q = card; Txt(dc, s->label, &q, DT_SINGLELINE | DT_VCENTER | DT_CENTER, P.accTxt); continue; }
+            RRect(dc, &card, ScaleI(16), cardBg, cardLn);
+            q = card; q.left += 16; q.right -= 16;
             if (s->type == ST_INT) {
-                int val = *s->pi, tl = sbw + pad, tr = w - pad, ty = y + rh - ScaleI(15), span = s->hi - s->lo ? s->hi - s->lo : 1, kx = tl + (tr - tl) * (val - s->lo) / span; RECT tb;
-                q.right = w - pad; q.bottom = y + rh * 55 / 100; Txt(dc, s->label, &q, DT_SINGLELINE | DT_VCENTER | DT_END_ELLIPSIS, P.panelTxt);
-                _snwprintf(v, 95, L"%d", val); v[95] = 0; q.left = w - pad - ScaleI(70); Txt(dc, v, &q, DT_SINGLELINE | DT_VCENTER | DT_RIGHT, P.panelDim);
-                FillRectC(dc, tl, ty - 2, tr, ty + 2, Blend(P.panel, P.panelTxt, 30)); FillRectC(dc, tl, ty - 2, kx, ty + 2, P.acc);
-                SetRect(&tb, kx - ScaleI(5), ty - ScaleI(11), kx + ScaleI(5), ty + ScaleI(11)); RRect(dc, &tb, ScaleI(6), g_setSlide == i ? P.acc : P.panelTxt, g_setSlide == i ? P.acc : P.panelTxt);
+                int val = *s->pi, tl = card.left + 18, tr = card.right - 18, ty = card.bottom - ScaleI(15), kx = tl + (tr - tl) * (val - s->lo) / (s->hi - s->lo ? s->hi - s->lo : 1);
+                RECT chip; q.bottom = card.top + (card.bottom - card.top) / 2 + 2; Txt(dc, s->label, &q, DT_SINGLELINE | DT_VCENTER, P.panelTxt);
+                _snwprintf(v, 95, L"%d", val); v[95] = 0; SetRect(&chip, card.right - 16 - ScaleI(58), card.top + 8, card.right - 16, card.top + 8 + ScaleI(24)); RRect(dc, &chip, ScaleI(12), Blend(P.panel, P.acc, 30), Blend(P.panel, P.acc, 30)); q = chip; Txt(dc, v, &q, DT_SINGLELINE | DT_VCENTER | DT_CENTER, P.panelTxt);
+                FillRectC(dc, tl, ty - 3, tr, ty + 3, Blend(P.panel, P.panelTxt, 22)); FillRectC(dc, tl, ty - 3, kx, ty + 3, P.acc); Disc(dc, kx, ty, ScaleI(10), P.acc, P.acc); Disc(dc, kx, ty, ScaleI(4), P.accTxt, P.accTxt);
                 continue;
             }
-            Txt(dc, s->label, &q, DT_SINGLELINE | DT_VCENTER | DT_END_ELLIPSIS, P.panelTxt);
-            if (s->type == ST_TOG) DrawToggle(dc, &r, *s->pi, w - pad);
-            else if (s->type == ST_COL) {
-                RECT sq; sq.right = w - pad; sq.left = sq.right - ScaleI(56); sq.top = (r.top + r.bottom) / 2 - ScaleI(14); sq.bottom = sq.top + ScaleI(28);
-                BoxC(dc, &sq, 2, Blend(P.panel, P.panelTxt, 50), (COLORREF)*s->pi);
+            { RECT lab = q; lab.right = w - ScaleI(200); Txt(dc, s->type == ST_WC ? WCNAMES[s->act] : s->label, &lab, DT_SINGLELINE | DT_VCENTER | DT_END_ELLIPSIS, P.panelTxt); }
+            if (s->type == ST_TOG) {
+                RECT p2; int on = *s->pi; p2.right = card.right - 16; p2.left = p2.right - 52; p2.top = (card.top + card.bottom) / 2 - 14; p2.bottom = p2.top + 28;
+                RRectR(dc, &p2, 28, on ? P.acc : Blend(P.panel, P.panelTxt, 28), on ? P.acc : Blend(P.panel, P.panelTxt, 28));
+                Disc(dc, on ? p2.right - 14 : p2.left + 14, (p2.top + p2.bottom) / 2, 10, on ? P.accTxt : W_, on ? P.accTxt : W_);
+            } else if (s->type == ST_WC) {
+                RECT sq; sq.right = card.right - 16; sq.left = sq.right - 52; sq.top = (card.top + card.bottom) / 2 - 14; sq.bottom = sq.top + 28; RRect(dc, &sq, 12, WcCur(s->act), g_wcOn[s->act] ? P.acc : P.panelDim);
+            } else if (s->type == ST_COL) {
+                RECT sq; sq.right = card.right - 16; sq.left = sq.right - 52; sq.top = (card.top + card.bottom) / 2 - 14; sq.bottom = sq.top + 28; RRect(dc, &sq, 12, (COLORREF)*s->pi, P.panelDim);
             } else {
-                const wchar_t *txt = L""; RECT d;
-                if (s->type == ST_ENUM) txt = s->opts[*s->pi >= 0 && *s->pi < s->nopt ? *s->pi : 0];
+                const wchar_t *txt = L"";
+                if (s->type == ST_ENUM) txt = s->opts[*s->pi < s->nopt ? *s->pi : 0];
                 else if (s->type == ST_THEME) txt = S_theme; else if (s->type == ST_FONT) txt = S_font;
                 else if (s->ps) { const wchar_t *b = wcsrchr(s->ps, L'\\'); txt = s->ps[0] ? (b ? b + 1 : s->ps) : L"(none)"; }
-                d.right = w - pad; d.left = d.right - ScaleI(230); if (d.left < sbw + pad + ScaleI(120)) d.left = sbw + pad + ScaleI(120);
-                d.top = (r.top + r.bottom) / 2 - ScaleI(16); d.bottom = d.top + ScaleI(32); DrawDrop(dc, &d, txt, hot);
+                q.left = w - ScaleI(210); Txt(dc, txt, &q, DT_SINGLELINE | DT_VCENTER | DT_RIGHT | DT_END_ELLIPSIS, P.acc);
             }
         }
         SelectClipRgn(dc, NULL); if (rg) DeleteObject(rg);
     }
+    (void)r;
 }
 
 /* ---- input ---- */
-static int SetRowAt(int y) {
-    RECT rc; int i; GetClientRect(g_set, &rc);
-    if (y < SetTitleH() || y >= rc.bottom - SetStatH()) return -1;
-    i = (y - SetTitleH() + g_setScroll) / SetRowH();
-    return (i >= 0 && i < g_setN) ? i : -1;
-}
+static int SetRowAt(int y) { int i = (y - SetBarH() + g_setScroll) / SetRowH(); return (y >= SetBarH() && i >= 0 && i < g_setN) ? i : -1; }
 static void SetSlide(int row, int x) {
-    const Set *s = &SETS[g_setList[row]]; int tl, tr, span, v; RECT rc; GetClientRect(g_set, &rc);
-    tl = SetSbW(rc.right) + SetPad(); tr = rc.right - SetPad(); span = tr - tl; if (span < 1) span = 1;
-    if (x < tl) x = tl; if (x > tr) x = tr;
-    v = s->lo + (x - tl) * (s->hi - s->lo) / span; v = s->lo + (v - s->lo + s->step / 2) / s->step * s->step;
+    const Set *s = &SETS[g_setList[row]]; int w, tl = 20, v; RECT rc; GetClientRect(g_set, &rc); w = rc.right - 40; if (w < 1) w = 1;
+    v = s->lo + (x - tl) * (s->hi - s->lo) / w; v = s->lo + (v - s->lo + s->step / 2) / s->step * s->step;
     if (v < s->lo) v = s->lo; if (v > s->hi) v = s->hi; *s->pi = v; Changed(s, FALSE);
 }
 static void SetClick(int row, int x, int y) {
-    Set *s = &SETS[g_setList[row]]; POINT pt; pt.x = x; pt.y = y; ClientToScreen(g_set, &pt);
+    Set *s = &SETS[g_setList[row]]; POINT pt; RECT rc; GetClientRect(g_set, &rc); pt.x = x; pt.y = y; ClientToScreen(g_set, &pt);
     switch (s->type) {
     case ST_TOG: *s->pi = !*s->pi; Changed(s, TRUE); break;
     case ST_ENUM: { int c = MPopup(pt, s->opts, s->nopt, *s->pi); if (c >= 0) { *s->pi = c; Changed(s, TRUE); } break; }
-    case ST_COL: { COLORREF c = (COLORREF)*s->pi; if (PickColor(&c)) { *s->pi = (int)c; Changed(s, TRUE); } break; }
+    case ST_COL: { COLORREF c = (COLORREF)*s->pi; if (PickColorP(&c)) { *s->pi = (int)c; Changed(s, TRUE); } break; }
     case ST_THEME: { static const wchar_t *nm[MAXTHEME]; int i, c; for (i = 0; i < g_nthemes; i++) nm[i] = g_themes[i].name; c = MPopup(pt, nm, g_nthemes, g_themeIdx);
         if (c >= 0) { wcsncpy(S_theme, g_themes[c].name, 47); MWrS(L"theme", S_theme); Changed(s, TRUE); } break; }
     case ST_FONT: { int c = MPopup(pt, FONTS2, 12, -1); if (c >= 0) { wcsncpy(S_font, FONTS2[c], 31); MWrS(L"font", S_font); ApplyAll(); } break; }
     case ST_STR: { wchar_t b[MAX_PATH]; wcsncpy(b, s->ps, MAX_PATH - 1); b[MAX_PATH - 1] = 0; if (MInput(s->label, b, MAX_PATH)) { wcscpy(s->ps, b); Changed(s, TRUE); } break; }
     case ST_FILE: {
         static const wchar_t *it[2] = { L"Choose file...", L"Clear" }; int c = MPopup(pt, it, 2, -1); wchar_t f[MAX_PATH];
-        if (c == 0 && MBrowse(g_set, f, L"Images\0*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.ico\0All files\0*.*\0")) { wcsncpy(s->ps, f, MAX_PATH - 1); Changed(s, TRUE); }
+        if (c == 0 && MBrowse(g_set, f, s->act == 1 ? L"Cursors / images\0*.cur;*.ani;*.png;*.ico;*.bmp\0All files\0*.*\0" : (s->act == 3 ? L"Icons / images\0*.png;*.ico;*.bmp;*.jpg;*.gif\0All files\0*.*\0" : L"Images\0*.png;*.jpg;*.jpeg;*.bmp;*.gif\0All files\0*.*\0"))) { wcsncpy(s->ps, f, MAX_PATH - 1); Changed(s, TRUE); }
         else if (c == 1) { s->ps[0] = 0; Changed(s, TRUE); }
+        break; }
+    case ST_WC: {
+        static const wchar_t *it[2] = { L"Choose colour...", L"Use the theme colour" }; int c = MPopup(pt, it, 2, -1);
+        if (c == 0) { COLORREF col = WcCur(s->act); if (PickColorP(&col)) { g_wcOv[s->act] = col; g_wcOn[s->act] = 1; SaveWc(); ApplySystemLook(CurTheme()); SetStatus(L"Colour applied."); } }
+        else if (c == 1) { g_wcOn[s->act] = 0; SaveWc(); ApplySystemLook(CurTheme()); }
         break; }
     case ST_ACT: DoAct(s->act); break;
     }
+    (void)rc;
 }
 static void SetClamp(int h) {
-    int mx = g_setN * SetRowH() - (h - SetTitleH() - SetStatH()) + ScaleI(8); if (mx < 0) mx = 0;
+    int mx = g_setN * SetRowH() - (h - SetBarH() - ScaleI(26)); if (mx < 0) mx = 0;
     if (g_setScroll > mx) g_setScroll = mx; if (g_setScroll < 0) g_setScroll = 0;
 }
 static LRESULT CALLBACK SetProc(HWND h, UINT m, WPARAM w, LPARAM l) {
     switch (m) {
     case WM_CREATE: g_set = h; g_status = CreateWindowExW(0, L"STATIC", L"", WS_CHILD | WS_VISIBLE | SS_LEFT | SS_NOPREFIX, 0, 0, 10, 10, h, (HMENU)(INT_PTR)99, g_inst, NULL);
         SendMessageW(g_status, WM_SETFONT, (WPARAM)g_fSmall, TRUE); SetBuild(); return 0;
-    case WM_SIZE: { RECT rc; int sbw; GetClientRect(h, &rc); sbw = SetSbW(rc.right); MoveWindow(g_status, sbw + 8, rc.bottom - SetStatH(), rc.right - sbw - 16, SetStatH() - 2, TRUE); SetClamp(rc.bottom); InvalidateRect(h, NULL, FALSE); return 0; }
+    case WM_SIZE: { RECT rc; GetClientRect(h, &rc); MoveWindow(g_status, 8, rc.bottom - ScaleI(24), rc.right - 16, ScaleI(22), TRUE); SetClamp(rc.bottom); return 0; }
     case WM_ERASEBKGND: return 1;
+    case WM_MEASUREITEM: { MEASUREITEMSTRUCT *mi = (MEASUREITEMSTRUCT *)l; if (mi->CtlType == ODT_MENU) { mi->itemWidth = ScaleI(46); mi->itemHeight = ScaleI(34); return TRUE; } break; }
+    case WM_DRAWITEM: {
+        DRAWITEMSTRUCT *d = (DRAWITEMSTRUCT *)l;
+        if (d->CtlType == ODT_MENU) {
+            COLORREF c = (COLORREF)(d->itemData - 1); RECT r = d->rcItem; HBRUSH b;
+            FillRectC(d->hDC, r.left, r.top, r.right, r.bottom, W_); FillRectC(d->hDC, r.left + 3, r.top + 3, r.right - 3, r.bottom - 3, c);
+            if ((d->itemState & ODS_SELECTED) || c == g_swCur) { RECT f = r; b = CreateSolidBrush((d->itemState & ODS_SELECTED) ? P.acc : K_); FrameRect(d->hDC, &f, b); InflateRect(&f, -1, -1); FrameRect(d->hDC, &f, b); DeleteObject(b); }
+            return TRUE;
+        }
+        break; }
     case WM_CTLCOLORSTATIC: { static HBRUSH br; static COLORREF last = (COLORREF)-1; if (P.panel != last) { if (br) DeleteObject(br); br = CreateSolidBrush(P.panel); last = P.panel; }
         SetTextColor((HDC)w, P.panelDim); SetBkColor((HDC)w, P.panel); return (LRESULT)br; }
     case WM_PAINT: {
@@ -296,34 +378,32 @@ static LRESULT CALLBACK SetProc(HWND h, UINT m, WPARAM w, LPARAM l) {
         EndPaint(h, &ps); return 0; }
     case WM_MOUSEWHEEL: { RECT rc; GetClientRect(h, &rc); g_setScroll -= (short)HIWORD(w) / 120 * SetRowH(); SetClamp(rc.bottom); InvalidateRect(h, NULL, FALSE); return 0; }
     case WM_LBUTTONDOWN: {
-        int x = (short)LOWORD(l), y = (short)HIWORD(l), row; RECT rc; GetClientRect(h, &rc);
-        if (x < SetSbW(rc.right)) {                                  /* sidebar: pick a category */
-            int i = (y - SetHdrH()) / SetSbRowH(rc.bottom);
-            if (y >= SetHdrH() && i >= 0 && i < NSECS && i != g_setSec) { g_setSec = i; g_setScroll = 0; g_setHot = -1; SetBuild(); InvalidateRect(h, NULL, FALSE); }
-            return 0;
-        }
-        row = SetRowAt(y); SetCapture(h);
+        int x = (short)LOWORD(l), y = (short)HIWORD(l), row = SetRowAt(y); SetCapture(h);
         g_setDP.x = x; g_setDP.y = y; g_setMoved = 0; g_setScroll0 = g_setScroll; g_setDrag = 1; g_setSlide = -1;
         if (row >= 0 && SETS[g_setList[row]].type == ST_INT) {
-            int ry = SetTitleH() + row * SetRowH() - g_setScroll;
-            if (y > ry + SetRowH() * 40 / 100) { g_setSlide = row; g_setDrag = 0; SetSlide(row, x); InvalidateRect(h, NULL, FALSE); }
+            int ry = SetBarH() + row * SetRowH() - g_setScroll;
+            if (y > ry + SetRowH() / 2 - 4) { g_setSlide = row; g_setDrag = 0; SetSlide(row, x); InvalidateRect(h, NULL, FALSE); }
         }
         return 0; }
-    case WM_MOUSEMOVE: {
-        int x = (short)LOWORD(l), y = (short)HIWORD(l);
+    case WM_MOUSEMOVE:
         if (w & MK_LBUTTON) {
+            int x = (short)LOWORD(l), y = (short)HIWORD(l);
             if (g_setSlide >= 0) { SetSlide(g_setSlide, x); InvalidateRect(h, NULL, FALSE); }
-            else if (g_setDrag) { RECT rc; int dy = y - g_setDP.y; if (dy * dy > 64) g_setMoved = 1; if (g_setMoved) { GetClientRect(h, &rc); g_setScroll = g_setScroll0 - dy; SetClamp(rc.bottom); g_setHot = -1; InvalidateRect(h, NULL, FALSE); } }
-        } else {
-            RECT rc; int hot; GetClientRect(h, &rc); hot = (x >= SetSbW(rc.right)) ? SetRowAt(y) : -1;
-            if (hot != g_setHot) { TRACKMOUSEEVENT te; te.cbSize = sizeof te; te.dwFlags = TME_LEAVE; te.hwndTrack = h; te.dwHoverTime = 0; TrackMouseEvent(&te); g_setHot = hot; InvalidateRect(h, NULL, FALSE); }
+            else if (g_setDrag) { RECT rc; int dy = y - g_setDP.y; if (dy * dy > 64) g_setMoved = 1; if (g_setMoved) { GetClientRect(h, &rc); g_setScroll = g_setScroll0 - dy; SetClamp(rc.bottom); InvalidateRect(h, NULL, FALSE); } }
         }
-        return 0; }
-    case WM_MOUSELEAVE: if (g_setHot != -1) { g_setHot = -1; InvalidateRect(h, NULL, FALSE); } return 0;
+        return 0;
     case WM_LBUTTONUP: {
         int x = (short)LOWORD(l), y = (short)HIWORD(l); if (GetCapture() == h) ReleaseCapture();
-        if (g_setSlide >= 0) { Changed(&SETS[g_setList[g_setSlide]], TRUE); g_setSlide = -1; g_setDrag = 0; InvalidateRect(h, NULL, FALSE); return 0; }
-        if (g_setDrag && !g_setMoved) { int row = SetRowAt(y); if (row >= 0) SetClick(row, x, y); }
+        if (g_setSlide >= 0) { Changed(&SETS[g_setList[g_setSlide]], TRUE); g_setSlide = -1; g_setDrag = 0; return 0; }
+        if (g_setDrag && !g_setMoved) {
+            RECT rc; GetClientRect(h, &rc);
+            if (y < SetBarH()) {
+                int bh = SetBarH();
+                if (x < bh) g_setSec = (g_setSec + NSECS - 1) % NSECS; else if (x > rc.right - bh) g_setSec = (g_setSec + 1) % NSECS;
+                else { POINT pt; int c; pt.x = x; pt.y = y; ClientToScreen(h, &pt); c = MPopup(pt, SECS, NSECS, g_setSec); if (c < 0) { g_setDrag = 0; return 0; } g_setSec = c; }
+                g_setScroll = 0; SetBuild(); InvalidateRect(h, NULL, FALSE);
+            } else { int row = SetRowAt(y); if (row >= 0) SetClick(row, x, y); }
+        }
         g_setDrag = 0; return 0; }
     case WM_CLOSE: ShowWindow(h, SW_HIDE); SaveCfg(); return 0;
     }

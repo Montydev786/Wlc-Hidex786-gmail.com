@@ -32,15 +32,13 @@ static void ApplyLookAll(void) {
     if (g_main) InvalidateRect(g_main, NULL, FALSE);
     if (g_gal) InvalidateRect(g_gal, NULL, FALSE);
 }
-/* title bar transparency changed: update every overlay */
-static void SkinAlphaAll(void) {
-    int i; for (i = 0; i < g_nskins; i++) if (g_skins[i]->over) SetLayeredWindowAttributes(g_skins[i]->over, 0, (BYTE)g_alpha, LWA_ALPHA);
-}
 static void ApplyTheme(int idx) {
     if (idx < 0 || idx >= g_nthemes) return;
     g_themeIdx = idx; RebuildEff();
     if (g_sysApply) ApplySystemLook(CurTheme());
     ApplyLookAll();
     WritePrivateProfileStringW(L"cfg", L"theme", g_themes[idx].name, g_ini);
+    wcsncpy(S_theme, g_themes[idx].name, 47); S_theme[47] = 0; MWrS(L"theme", S_theme);
+    ApplyAll();
     SetStatus(L"Theme: %ls%ls", g_themes[idx].name, g_sysApply ? L"  (system colours + fonts updated)" : L"");
 }
