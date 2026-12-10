@@ -14,7 +14,7 @@ FORCE:
 
 # resource script for the shell: icon + author photo, only when the files exist
 monty.rc: FORCE
-	echo '// DeskMon resources' > monty.rc
+	echo 'STRINGTABLE { 100, "DeskMon 1.0" }' > monty.rc
 	if [ -f assets/icon.ico ]; then echo '1 ICON "assets/icon.ico"' >> monty.rc; fi
 	if [ -f assets/author.png ]; then echo '2 RCDATA "assets/author.png"' >> monty.rc; fi
 
